@@ -20720,7 +20720,7 @@ window.addEventListener('load', () => {
     </div>
     <div class="g2">
       <div class="fg"><div class="fl">Consultant référent</div><input class="fi" id="f_cons" oninput="upProg()"></div>
-      <div class="fg"><div class="fl">Organisme</div><input class="fi" id="f_orga" value="Rodrigue Poncet"></div>
+      <div class="fg"><div class="fl">Organisme</div><input class="fi" id="f_orga" value="RP Coaching & Formation"></div>
     </div>
     <div class="g2">
       <div class="fg"><div class="fl">Email du consultant</div><input class="fi" type="email" id="f_cons_email" placeholder="prenom.nom@exemple.fr" oninput="saveConsEmailPref()"></div>
@@ -20975,6 +20975,16 @@ window.addEventListener('load', () => {
             <input class="fi" style="flex:1" placeholder="Commentaire..." id="rb_obj3_com">
           </div>
         </div>
+        <div class="g2" style="align-items:center;margin-top:7px">
+          <div class="fg" style="margin:0"><input class="fi" id="rb_crit" placeholder="Critère de réussite (écrit en séance 1)"></div>
+          <div style="display:flex;gap:8px;align-items:center;font-size:12px">
+            <label><input type="radio" name="crit_res" value="Oui"> Oui</label>
+            <label><input type="radio" name="crit_res" value="Non"> Non</label>
+            <label><input type="radio" name="crit_res" value="Partiellement"> Partiellement</label>
+            <input class="fi" style="flex:1" placeholder="Commentaire..." id="rb_crit_com">
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">🎯 À compléter avec le/la bénéficiaire en fin de bilan (séance de validation du projet ou début de la dernière séance), <strong>avant</strong> de préparer la synthèse : la synthèse reprend ces réponses telles quelles.</div>
       </div>
     </div>
 
@@ -22626,7 +22636,7 @@ function collectData(opts){
     'eval_lieu','eval_note','eval_p1','eval_p2','eval_p3','eval_p4','eval_p5','eval_p6','eval_p7','eval_att_comp','eval_att_connaitre','eval_att_projet','eval_nom_b',
     'form17_obj','form17_projet','form17_tests','form17_travaux','form17_entretiens','form17_enquetes','form17_handicap',
     'eval_sig_date','eval_sig_heure',
-    'rb_b_autre','rb_a_autre','rb_obj1_com','rb_obj2_com','rb_obj3_com',
+    'rb_b_autre','rb_a_autre','rb_obj1_com','rb_obj2_com','rb_obj3_com','rb_crit','rb_crit_com',
     'rb_dispos','rb_contraintes','rb_amenagements','rb_conc_motif',
     'rb_lieu','rb_date_sign','rb_entreprise','rb_dob','rb_tel','rb_adresse','rb_situation'];
   const d={};
@@ -22686,6 +22696,7 @@ function collectData(opts){
   const h_non=document.getElementById('rb_h_non');if(h_non)d.rb_handicap=h_non.checked?'non':'oui';
   const conc=document.getElementById('rb_conc_adapte');if(conc)d.rb_conclusion=conc.checked?'adapte':'non';
   d.suivi_reco=getCheckRadio('suivi_reco');
+  ['obj1_res','obj2_res','obj3_res','crit_res'].forEach(n=>{d[n]=getCheckRadio(n);});
   d.suiviStars=typeof suiviStars!=='undefined'?suiviStars:0;
   const inc_oui=document.getElementById('incident_oui');d.incident_oui_checked=inc_oui?inc_oui.checked:false;
   ['conv_rgpd_ok','att_scan_oui','att_scan_non','reseau_oui','reseau_non','rgpd_consent','form17_handicap','form17_entretiens','form17_travaux','form17_tests','form17_enquetes'].forEach(id=>{const e=document.getElementById(id);if(e)d[id+'_checked']=e.checked;});
@@ -22781,6 +22792,7 @@ function restoreData(d){
     },150);
     migrateSuiviFromLegacyFroid(d);
     if(d.suivi_reco){const r=document.querySelector('input[name="suivi_reco"][value="'+d.suivi_reco+'"]');if(r)r.checked=true;}
+    ['obj1_res','obj2_res','obj3_res','crit_res'].forEach(n=>{if(d[n]){const r=document.querySelector('input[name="'+n+'"][value="'+d[n]+'"]');if(r)r.checked=true;}});
     const suiviNote=parseInt(d.suivi_note||d.froid_note||'0',10);
     if(suiviNote>0&&typeof setSuiviStar==='function')setSuiviStar(suiviNote);
     else if(d.suiviStars&&typeof setSuiviStar==='function')setSuiviStar(d.suiviStars);
@@ -23901,29 +23913,47 @@ function getPlan(){const r=[];Array.from(document.querySelectorAll('#plan-tbody 
 function getPlanFull(){const r=[];Array.from(document.querySelectorAll('#plan-tbody tr')).forEach(tr=>{const i=tr.querySelectorAll('input,select');const action=(i[0]?.value||'').trim();if(!action)return;r.push({action,priorite:i[1]?.value||'',delai:i[2]?.value||'',commentaire:i[3]?.value||'',cout:i[4]?.value||'',realiseLe:i[5]?.value||''});});return r;}
 function getSeancesForPrompt(){const rows=[];Array.from(document.querySelectorAll('#cal-tbody tr')).forEach((tr,idx)=>{const inp=tr.querySelectorAll('input,textarea,select');if(inp.length<5)return;rows.push({n:idx+1,date:inp[0]?.value||'',horaires:inp[1]?.value||'',duree:inp[2]?.value||'',objectifs:inp[3]?.value||'',outils:inp[4]?.value||''});});return rows;}
 function formatPlanTableTxt(rows){if(!rows.length)return '—';return rows.map((r,i)=>`${i+1}. Action : ${r.action} | Commentaire (ressources app) : ${r.commentaire||'—'} | Importance : ${r.priorite||'—'} | Délai : ${r.delai||'—'} | Réalisé le (statut app) : ${r.realiseLe||'—'}${r.cout?` | Coût : ${r.cout}`:''}`).join('\n');}
+function dureeMin(txt){const m=String(txt||'').match(/(\d+)\s*h\s*(\d*)/i);return m?parseInt(m[1]||0)*60+parseInt(m[2]||0):0;}
+function fmtMin(m){return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');}
+// Découpage des phases (déc. 2026) : la formule (onglet Calendrier) fixe la durée des phases préliminaire et de
+// conclusion (référence EDOF) ; les séances et les heures viennent du planning. Préliminaire = début de la séance 1 ;
+// conclusion = dernières séances dont le total atteint la durée de conclusion de la formule ; investigation = le reste.
+function decoupagePhases(){
+  const ses=getSeancesForPrompt().map(x=>Object.assign({},x,{min:dureeMin(x.duree)}));
+  const ref=getPhasesFormule();
+  const prelim=Math.min(dureeMin(ref.prelim),ses[0]?ses[0].min:0);
+  const cible=dureeMin(ref.concl);
+  let concl=[],acc=0;
+  for(let i=ses.length-1;i>0&&acc<cible;i--){concl.unshift(ses[i]);acc+=ses[i].min;}
+  const inv=ses.slice(0,ses.length-concl.length);
+  const total=ses.reduce((a,x)=>a+x.min,0);
+  return {ses,inv,concl,prelim,concMin:acc,invMin:total-prelim-acc,total};
+}
 function formatPhasesParcoursTxt(d){
-  const ses=getSeancesForPrompt();
-  const fmtSes=(list)=>list.length?list.map(s=>`  • Séance ${s.n} — ${s.date||'date à préciser'} · ${s.horaires} · ${s.duree}\n    Programme / objectifs : ${s.objectifs||'—'}\n    Outils : ${s.outils||'—'}`).join('\n'):'  (aucune séance calendrier)';
-  const inv=ses.length>2?ses.slice(0,ses.length-2):ses.slice(0,Math.max(0,ses.length-1));
-  const concl=ses.length>1?ses.slice(-2):ses.slice(-1);
-  return `PHASE PRÉLIMINAIRE
-Programme / contenus (Se recentrer — e1c) : ${d.e1c||'—'}
-Outils (e1o) : ${d.e1o||'—'} · Durée indicative (e1d) : ${d.e1d||'—'}
-Résultats (e1r) : ${d.e1r||'—'}
+  const P=decoupagePhases();
+  const fmtSes=list=>list.length?list.map(s=>`  • Séance ${s.n} — ${s.date||'date à préciser'} · ${s.horaires||'—'} · ${s.duree||'—'}\n    Programme / objectifs : ${s.objectifs||'—'}\n    Outils : ${s.outils||'—'}`).join('\n'):'  (aucune séance renseignée dans le calendrier)';
+  return `DURÉES À UTILISER (calculées à partir du planning, formule ${getFormule()}) — n'utiliser aucune autre durée :
+Phase préliminaire : ${fmtMin(P.prelim)} (début de la séance 1) · Phase d'investigation : ${fmtMin(P.invMin)} · Phase de conclusion : ${fmtMin(P.concMin)} · Total des entretiens : ${fmtMin(P.total)}
+Le travail personnel n'est indiqué qu'en page de garde (total estimé) : n'indiquer aucune heure de travail personnel par phase ou par étape.
 
-PHASE INVESTIGATION
-Programme / contenus Se comprendre (e2c) : ${d.e2c||'—'}
-Résultats (e2r) : ${d.e2r||'—'} · Outils (e2o) : ${d.e2o||'—'} · Durée (e2d) : ${d.e2d||'—'}
-Programme / contenus Choisir (e3c) : ${d.e3c||'—'}
-Résultats (e3r) : ${d.e3r||'—'} · Outils (e3o) : ${d.e3o||'—'} · Durée (e3d) : ${d.e3d||'—'}
-Séances calendrier (investigation) :
-${fmtSes(inv)}
+PHASE PRÉLIMINAIRE (étape SE RECENTRER)
+Programme / contenus : ${d.e1c||'—'}
+Outils : ${d.e1o||'—'}
+Résultats : ${d.e1r||'—'}
 
-PHASE CONCLUSION
-Programme / contenus S'engager (e4c) : ${d.e4c||'—'}
-Résultats (e4r) : ${d.e4r||'—'} · Outils (e4o) : ${d.e4o||'—'} · Durée (e4d) : ${d.e4d||'—'}
-Séances calendrier (conclusion) :
-${fmtSes(concl)}`;
+PHASE D'INVESTIGATION (étapes SE COMPRENDRE et CHOISIR)
+SE COMPRENDRE — Programme / contenus : ${d.e2c||'—'}
+Résultats : ${d.e2r||'—'} · Outils : ${d.e2o||'—'}
+CHOISIR — Programme / contenus : ${d.e3c||'—'}
+Résultats : ${d.e3r||'—'} · Outils : ${d.e3o||'—'}
+Séances du calendrier (la séance 1 commence par la phase préliminaire) :
+${fmtSes(P.inv)}
+
+PHASE DE CONCLUSION (étape S'ENGAGER)
+Programme / contenus : ${d.e4c||'—'}
+Résultats : ${d.e4r||'—'} · Outils : ${d.e4o||'—'}
+Séances du calendrier :
+${fmtSes(P.concl)}`;
 }
 
 // ════════════ PROMPTS ════════════
@@ -23964,8 +23994,45 @@ Consignes STRICTES :
 ];
 
 // Prompts IA : le nom du bénéficiaire est remplacé par un repère (déc. 2026, Charte IA REF020)
-const NOM_ANONYME='[Prénom bénéficiaire] [Nom bénéficiaire]';
-function getPromptCtx(){ return Object.assign({}, getCtx(), {nom: NOM_ANONYME}); }
+const NOM_ANONYME='[Prénom] [Nom]';
+// déc. 2026 : tout ce qui part dans un prompt est pseudonymisé (prénom et nom du bénéficiaire, y compris dans
+// les textes IA déjà générés) et ramené à la nomenclature Méthode RELIANCE® des tests.
+function _escRe(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function pseudonymiser(txt){
+  if(txt==null)return txt; let t=String(txt);
+  const full=(gv('f_nom')||'').trim(); if(!full)return t;
+  const parts=full.split(/\s+/).filter(w=>w.length>=2);
+  const B='(^|[^A-Za-zÀ-ÖØ-öø-ÿ])', E='(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ])';
+  const swap=(pat,by,fl)=>{t=t.replace(new RegExp(B+pat+E,fl||'gi'),(m,a)=>a+by);};
+  // Mot seul : forme écrite avec majuscule (Pochon) ou en capitales (POCHON), pour ne pas remplacer un mot courant
+  const mot=w=>{const c=w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();return '(?:'+_escRe(c)+'|'+_escRe(w.toUpperCase())+')';};
+  if(parts.length>1){
+    const pre=_escRe(parts[0]), nom=parts.slice(1).map(_escRe).join('[\\s-]+');
+    swap(pre+'[\\s-]+'+nom,'[Prénom] [Nom]');
+    swap(nom+'[\\s-]+'+pre,'[Nom] [Prénom]');
+    parts.slice(1).forEach(w=>{if(w.length>=2)swap(mot(w),'[Nom]','g');});
+    swap(mot(parts[0]),'[Prénom]','g');
+  } else if(parts.length===1){ swap(mot(parts[0]),'[Prénom]','g'); }
+  return t;
+}
+function nomenclatureReliance(txt){
+  if(txt==null)return txt; let t=String(txt);
+  t=t.replace(/\s*\((?:test\s+)?(?:RIASEC|Holland|Schwartz|MBTI|Myers[\s-]*Briggs|16\s*Personalities|16P)\)/gi,'');
+  t=t.replace(/\b(?:test|code|profil|mod[eè]le)\s+(?:RIASEC|de\s+Holland)\b/gi,m=>/code/i.test(m)?"code d'Orientation Professionnelle":'Orientation Professionnelle');
+  t=t.replace(/\bRIASEC\b/g,'Orientation Professionnelle');
+  t=t.replace(/\b(?:(?:les\s+)?valeurs\s+de\s+|test\s+de\s+|mod[eè]le\s+de\s+)?Schwartz\b/gi,'Boussole de Valeurs');
+  t=t.replace(/\b(?:test\s+)?(?:MBTI|Myers[\s-]*Briggs|16\s*Personalities|16P)\b/gi,'Signature Comportementale');
+  t=t.replace(/(Orientation Professionnelle|Boussole de Valeurs|Signature Comportementale)(\s*[\(·,\/-]\s*\1)+\)?/g,'$1');
+  return t;
+}
+function promptSafe(txt){return nomenclatureReliance(pseudonymiser(txt));}
+function getPromptCtx(){
+  const c=getCtx(), out={};
+  Object.keys(c).forEach(k=>{out[k]=(typeof c[k]==='string')?promptSafe(c[k]):c[k];});
+  out.nom=NOM_ANONYME;
+  out.planRows=(c.planRows||[]).map(r=>{const o={};Object.keys(r).forEach(k=>o[k]=typeof r[k]==='string'?promptSafe(r[k]):r[k]);return o;});
+  return out;
+}
 function getCtx(){
   const se=['se1','se2','se3','se4','se5'].map(gv).filter(Boolean).join(', ');
   const sf=['sf1','sf2','sf3','sf4','sf5'].map(gv).filter(Boolean).join(', ');
@@ -23973,6 +24040,7 @@ function getCtx(){
   const topVal=[...valData].sort((a,b)=>b.score-a.score).slice(0,3).map(v=>v.name).join(', ');
   const valAll=[...valData].sort((a,b)=>b.score-a.score).map(v=>`${v.name} (${v.score}%)`).join(' · ');
   const topR=[...riasec].sort((a,b)=>b.score-a.score).slice(0,3).map(r=>r.code).join('');
+  const topRFmt=[...riasec].sort((a,b)=>b.score-a.score).slice(0,3).map(r=>r.code).join(' · ');
   const topRLabels=[...riasec].sort((a,b)=>b.score-a.score).slice(0,3).map(r=>r.label).join(', ');
   const riasecAll=[...riasec].sort((a,b)=>b.score-a.score).map(r=>`${r.code} ${r.label} (${r.score}%)`).join(' · ');
   const p16txt=selType?`${selType.code} - ${selType.name}`:'Non renseigné';
@@ -23989,7 +24057,7 @@ function getCtx(){
     e3c:gv('e3c'),e3r:gv('e3r'),e3o:gv('e3o'),e3d:gv('e3d'),
     e4c:gv('e4c'),e4r:gv('e4r'),e4o:gv('e4o'),e4d:gv('e4d'),
     se,sf,sv,pts:gv('f_pts'),vig:gv('f_vig'),val:gv('f_val'),mot:gv('f_mot'),
-    topVal,valAll,topR,topRLabels,riasecAll,p16txt,p16desc:selType?selType.desc:'',
+    topVal,valAll,topR,topRFmt,topRLabels,riasecAll,p16txt,p16desc:selType?selType.desc:'',
     proj:gv('f_proj'),pdesc:gv('f_pdesc'),arg:gv('f_arg'),fais:gv('f_fais'),
     proj_sec:gv('f_proj_sec'),proj_sec_desc:gv('f_proj_sec_desc'),proj_sec_arg:gv('f_proj_sec_arg'),proj_sec_fais:gv('f_proj_sec_fais'),
     proj_nr:gv('f_proj_nr'),proj_nr_raison:gv('f_proj_nr_raison'),
@@ -24045,19 +24113,38 @@ function getIAT(id){
   return readIaOutEl(document.getElementById('out-'+id));
 }
 
+function frDate(v){
+  const t=String(v||'').trim(); if(!t)return '';
+  if(/^\d{2}\/\d{2}\/\d{4}$/.test(t))return t;
+  const m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'/'+m[2]+'/'+m[1]:t;
+}
+// Objectifs + critère de réussite repris de l'onglet Recueil des besoins (section 4) — déc. 2026
+function getObjectifsSynthese(){
+  const lignes=[];
+  [['f_o1','obj1_res','rb_obj1_com'],['f_o2','obj2_res','rb_obj2_com'],['f_o3','obj3_res','rb_obj3_com']].forEach(([o,r,c],i)=>{
+    const lib=gv(o); if(!lib||!lib.trim())return;
+    lignes.push({type:'Objectif '+(i+1),lib:promptSafe(lib),statut:getCheckRadio(r),com:promptSafe(gv(c))});
+  });
+  const crit=gv('rb_crit');
+  if(crit&&crit.trim())lignes.push({type:'Critère de réussite',lib:promptSafe(crit),statut:getCheckRadio('crit_res'),com:promptSafe(gv('rb_crit_com'))});
+  return lignes;
+}
 function buildSynthesePrompt(d){
   d=d||getPromptCtx();
-  const ia=id=>getIAT(id)||'';
+  const ia=id=>promptSafe(getIAT(id)||'');
   const finLabel=d.finDetail||d.fin||'—';
+  const orga=d.orga||'RP Coaching & Formation';
+  const cons=d.cons||'—';
   const hasProjSec=[d.proj_sec,d.proj_sec_desc,d.proj_sec_arg,d.proj_sec_fais].some(v=>v&&String(v).trim());
-  const projSecBlock=hasProjSec?`
-§8bis. PROJET(S) SECONDAIRE(S) / ALTERNATIF(S)
-Projet secondaire : ${d.proj_sec||'—'}
-Description : ${d.proj_sec_desc||'—'}
-Cohérence : ${d.proj_sec_arg||'—'}
-Faisabilité : ${d.proj_sec_fais||'—'}
-`:'';
-  return `Tu es consultant expert en bilan de compétences Méthode RELIANCE® (RP Coaching & Formation). Génère un DOCUMENT WORD COMPLET — synthèse officielle du bilan de compétences — prêt à télécharger (.docx), structuré, professionnel et conforme Qualiopi.
+  const objs=getObjectifsSynthese();
+  const objTxt=objs.length?objs.map(o=>`- ${o.type} : ${o.lib} | Atteint : ${o.statut||'[à compléter avec le bénéficiaire]'} | Commentaire : ${o.com||'—'}`).join('\n'):'- Aucun objectif renseigné dans l\'onglet Bénéficiaire.';
+  const objManquant=objs.some(o=>!o.statut);
+  const suiviDate=frDate(gv('suivi_date_rdv')), suiviModal=gv('suivi_modal');
+  const suiviTxt=suiviDate?`Un entretien de suivi est prévu le ${suiviDate}${suiviModal?' ('+suiviModal.toLowerCase()+')':''}, environ six mois après la fin du bilan, pour faire le point sur l'avancement du projet.`:`Un entretien de suivi est prévu environ six mois après la fin du bilan ; sa date sera fixée avec le bénéficiaire.`;
+  const dateDebut=frDate(d.dateDebut), dateFin=frDate(d.dateFin);
+  const formTxt=(d.form&&d.form.trim())?d.form:'(non renseigné : ne pas laisser de tiret ; écrire en toutes lettres « Aucune formation n\'est prévue à ce stade », sauf si la faisabilité ci-dessus en mentionne une)';
+  const nbSections=14;
+  return `Tu es consultant expert en bilan de compétences Méthode RELIANCE® (${orga}). Génère un DOCUMENT WORD COMPLET — synthèse officielle du bilan de compétences — prêt à télécharger (.docx), structuré, professionnel et conforme Qualiopi.
 
 CHARTE GRAPHIQUE OBLIGATOIRE (document de contenu client — charte sobre §5.2)
 • Police Calibri partout · Corps de texte : #555555, 10 pt, interligne aéré
@@ -24068,33 +24155,36 @@ CHARTE GRAPHIQUE OBLIGATOIRE (document de contenu client — charte sobre §5.2)
 • Sous-titres : texte #E97132 gras, 11 pt
 • Tableaux : bordures légères #CCCCCC · En-têtes de colonnes fond #EEF5F8 (pas #C1E4F5, pas de fond navy)
 • Mise en page sobre et aérée, lisible à l'impression noir et blanc — pas de rectangles de couleur à fond plein
-• NOMENCLATURE TESTS RELIANCE® (obligatoire dans tout le document) : dire « Boussole de Valeurs » (jamais Schwartz), « Orientation Professionnelle » (jamais RIASEC), « Signature Comportementale » (jamais Myers-Briggs, MBTI, 16 Personalities ni 16P)
-• SOMMAIRE OBLIGATOIRE : ne jamais omettre la section 2. Tableau deux colonnes Titre/Page. Numéros de page approximatifs si inconnus. L'absence de sommaire est une erreur.
+• Dates au format JJ/MM/AAAA
+• NOMENCLATURE DES TESTS MÉTHODE RELIANCE® (obligatoire dans tout le document) : écrire uniquement « Boussole de Valeurs », « Orientation Professionnelle » et « Signature Comportementale ». Ne jamais écrire Schwartz, RIASEC, Holland, Myers-Briggs, MBTI, 16 Personalities ni 16P. Code d'Orientation Professionnelle : toujours sous la forme ${d.topRFmt||'—'} suivie des libellés (${d.topRLabels||'—'}), jamais sous une autre forme.
+• PSEUDONYMISATION : le bénéficiaire est désigné par [Prénom] et [Nom]. Conserver ces repères tels quels partout dans le document (le consultant les remplace dans le Word final). Ne jamais inventer de prénom ni de nom.
+• SOMMAIRE OBLIGATOIRE : ne jamais omettre la section 2. Tableau deux colonnes Titre/Page. Numéros de page approximatifs si inconnus.
 
-STRUCTURE DU DOCUMENT (respecter strictement cet ordre et cette numérotation — ne pas réorganiser)
+STRUCTURE DU DOCUMENT (respecter strictement cet ordre et cette numérotation de 1 à ${nbSections} — ne pas réorganiser)
 
 1. PAGE DE GARDE — identité, dates, lieu, financement
 En haut : à gauche [LOGO CONSULTANT — à insérer manuellement], à droite [LOGO RP COACHING & FORMATION — à insérer manuellement]. Titre SYNTHÈSE DU BILAN DE COMPÉTENCES centré en #074F6A gras.
-Nom bénéficiaire : ${d.nom||'—'} · Consultant : ${d.cons||'—'} · Organisme : ${d.orga||'—'}
-Lieu : ${d.lieu||'—'} · Dates : du ${d.dateDebut||'—'} au ${d.dateFin||'—'}
-Durée totale à titre indicatif : ${d.dureeTotal||'—'} (face-à-face : ${d.dureeFace||'—'} · travail individuel : ${d.dureeTp||'—'}, estimé, non compris dans les heures d’accompagnement facturées)
+Bénéficiaire : ${d.nom} · Consultant(e) : ${cons}, pour ${orga} · Organisme : ${orga}
+Lieu : ${d.lieu||'—'} · Dates : du ${dateDebut||'—'} au ${dateFin||'—'}
+Durée totale à titre indicatif : ${d.dureeTotal||'—'} (entretiens individuels : ${d.dureeFace||'—'} · travail personnel : ${d.dureeTp||'—'}, estimé, non compris dans les heures d’accompagnement facturées)
 Modalité : ${d.mod||'—'} · Financement : ${finLabel}
 Justifier brièvement le choix de cette modalité en lien avec la situation du bénéficiaire.
 
-2. SOMMAIRE — OBLIGATOIRE, ne jamais omettre
-Tableau deux colonnes : Titre | Page (approximative). Lister toutes les sections 1 à 13 avec numéros de page estimés. L'absence de sommaire est une erreur.
+2. SOMMAIRE — OBLIGATOIRE
+Tableau deux colonnes : Titre | Page (approximative). Lister les sections 1 à ${nbSections}.
 
 3. PARCOURS ET DÉROULÉ DES SÉANCES — tableau 3 phases (Préliminaire / Investigation / Conclusion)
-Pour chaque phase : programme, contenu, outils utilisés (et séances du calendrier le cas échéant).
-${d.dateEntretienInfo?`Ajouter une ligne AVANT la phase préliminaire, avec exactement ce libellé : « Entretien d'information gratuit, avant la convention – ${d.dateEntretienInfo} ». Cette ligne n'est PAS comptée dans le total des heures (ne l'ajouter à aucune durée ni à aucun total).
-`:''}Données RELIANCE® :
+Pour chaque phase : programme, contenu, outils utilisés, séances du calendrier et durée de la phase (durées ci-dessous uniquement).
+${d.dateEntretienInfo?`Ajouter une ligne AVANT la phase préliminaire, avec exactement ce libellé : « Entretien d'information gratuit, avant la convention – ${frDate(d.dateEntretienInfo)} ». Cette ligne n'est PAS comptée dans le total des heures (ne l'ajouter à aucune durée ni à aucun total).
+`:''}Données Méthode RELIANCE® :
 ${d.phasesParcoursTxt||'—'}
 Texte IA parcours (si disponible) : ${ia('parcours')||'—'}
 
-4. OBJECTIFS DU BILAN — placé immédiatement après le parcours
-Objectif 1 : ${d.o1||'—'} · Objectif 2 : ${d.o2||'—'} · Objectif 3 : ${d.o3||'—'}
-Contexte : ${d.ctx||'—'}
-Tableau à compléter : Objectif | Atteint (Oui - Partiellement - Non) | Commentaire — pré-remplir Objectif avec : ${d.o1||'—'}, ${d.o2||'—'}, ${d.o3||'—'} ; laisser Atteint et Commentaire vides.
+4. OBJECTIFS DU BILAN ET ATTEINTE — placé immédiatement après le parcours
+Contexte et question de départ : ${d.ctx||'—'}
+Tableau : Objectif | Atteint (Oui - Partiellement - Non) | Commentaire. Une ligne par élément ci-dessous, critère de réussite compris. Reprendre la réponse « Atteint » et le commentaire EXACTEMENT tels qu'indiqués : ne rien déduire, ne rien reformuler sur le fond, ne jamais modifier une réponse.${objManquant?' Si une réponse est « [à compléter avec le bénéficiaire] », la laisser telle quelle dans le tableau.':''}
+${objTxt}
+Ajouter sous le tableau 1 à 2 phrases qui relient ces réponses au chemin parcouru, sans contredire le tableau.
 
 5. ANALYSE DES COMPÉTENCES — savoir-faire, savoirs, savoir-être
 Savoir-faire : ${d.sf||'—'}
@@ -24104,7 +24194,7 @@ Points forts : ${d.pts||'—'} · Axes de vigilance : ${d.vig||'—'}
 Valeurs : ${d.val||'—'} · Motivations : ${d.mot||'—'}
 Boussole de Valeurs — scores complets :
 ${d.valAll||d.topVal||'—'}
-Orientation Professionnelle — scores complets :
+Orientation Professionnelle — code ${d.topRFmt||'—'} · scores complets :
 ${d.riasecAll||d.topRLabels||'—'}
 Signature Comportementale :
 ${d.p16txt||'—'}
@@ -24114,47 +24204,53 @@ Texte IA compétences : ${ia('comp')||'—'} · Texte IA tests : ${ia('tests')||
 Tableau à 5 colonnes : Compétences requises | Acquis | Non acquis | Avantages | Axes d'amélioration
 Construire à partir du projet (${d.proj||'—'}), de la faisabilité (${d.fais||'—'}), des compétences ci-dessus et des fiches métiers. Minimum 4 lignes pertinentes.
 
-7. VALIDATION DU PROJET — tableau motivations / projet / actions
+7. PROJET RETENU — tableau motivations / projet / actions
 Tableau : Vous (motivations, formations, expériences, contraintes) | Votre projet | Actions à engager
 Projet retenu : ${d.proj||'—'} — ${d.pdesc||'—'}
 Argumentaire : ${d.arg||'—'}
-${hasProjSec?projSecBlock+'(Ne générer la section §8bis que si les données ci-dessus sont renseignées.)':''}
-Projet(s) non retenu(s) : ${d.proj_nr||'—'}${d.proj_nr_raison?' — '+d.proj_nr_raison:''}
 Étapes Choisir / S'engager : ${d.e3c||'—'} / ${d.e4c||'—'} · Résultats : ${d.e3r||'—'} / ${d.e4r||'—'}
 Texte IA projet : ${ia('projet')||'—'}
 
-8. PERSPECTIVES — évolution du marché de l'emploi dans le secteur visé
+8. PROJET SECONDAIRE ET PISTES NON RETENUES
+${hasProjSec?`Projet secondaire : ${d.proj_sec||'—'}
+Description : ${d.proj_sec_desc||'—'}
+Cohérence : ${d.proj_sec_arg||'—'}
+Faisabilité : ${d.proj_sec_fais||'—'}`:'Projet secondaire : aucun projet secondaire renseigné — ne pas en inventer ; présenter seulement les pistes non retenues.'}
+Pistes non retenues : ${d.proj_nr||'—'}${d.proj_nr_raison?' — '+d.proj_nr_raison:''}
+
+9. PERSPECTIVES — évolution du marché de l'emploi dans le secteur visé
 Secteur / projet visé : ${d.secteur||'—'} · ${d.proj||'—'}
 Rédiger 2-3 paragraphes sur les tendances, opportunités et vigilances du marché de l'emploi liées au projet retenu (données générales et sectorielles, ton professionnel).
 
-9. CONCLUSION DU PROJET RETENU — pourquoi ce projet, raisons du choix, facteurs favorables
+10. CONDITIONS ET MOYENS FAVORISANT LA RÉALISATION DU PROJET — raisons du choix, facteurs favorables, points de vigilance
 Projet : ${d.proj||'—'} · Faisabilité : ${d.fais||'—'} · Points forts : ${d.pts||'—'}
-Texte IA conclusion (si disponible) : ${ia('concl')||'Rédiger une synthèse argumentée : raisons du choix, cohérence avec le profil, facteurs favorables et points de vigilance.'}
+Texte IA conclusion (si disponible) : ${ia('concl')||'Rédiger une synthèse argumentée : raisons du choix, cohérence avec le profil, conditions et moyens favorables, points de vigilance.'}
+La conclusion est signée par le consultant du bilan : ${cons}, pour ${orga}.
 
-10. PLAN D'ACTION — tableau opérationnel
+11. PLAN D'ACTION, FORMATION ET SUIVI — tableau opérationnel
 Tableau : Action | Commentaire | Niveau d'importance | Délai | Réalisé le
 (Note app : colonne Commentaire = ressources ; Réalisé le = statut — pas de date dédiée)
 ${d.planTableTxt||'—'}
-Formations envisagées : ${d.form||'—'} · Besoins : ${d.acc||'—'}
+Formations envisagées : ${formTxt}
+Besoins : ${d.acc||'—'}
 Texte IA plan : ${ia('plan')||'—'}
-Un entretien de suivi à 6 mois peut être organisé avec votre consultant à votre demande, afin de faire le point sur l'avancement de votre projet professionnel.
+Terminer la section par cette phrase, telle quelle : « ${suiviTxt} »
 
-11. CARTE MENTALE
-Insérer exactement ce texte (placeholder) : « Carte mentale à insérer ici — générée séparément via l'onglet Synthèse de l'application RELIANCE »
+12. CARTE MENTALE
+Insérer exactement ce texte (placeholder) : « Carte mentale à insérer ici — générée séparément via l'onglet Synthèse de l'application Méthode RELIANCE® »
 
-12. MENTIONS LÉGALES ET CONFIDENTIALITÉ
+13. MENTIONS LÉGALES ET CONFIDENTIALITÉ
 - Document strictement confidentiel (art. 226-13 et 226-14 du Code pénal)
 - Communication à un tiers uniquement avec l'accord écrit du bénéficiaire
 - Le bénéficiaire peut demander la transmission de ce document au Conseil en Évolution Professionnelle (CEP)
 - Conservation par l'organisme : 3 ans au plus, de façon confidentielle, pour le suivi (Code du travail, art. R6313-7)
 
-13. SIGNATURES — Fait à [lieu], le [date] — espace signature consultant + bénéficiaire
-« Fait à ${d.lieu||'………………'}, le ${d.dateFin||'………………'} »
-Deux blocs : Signature du consultant (${d.cons||'—'}) · Signature du bénéficiaire (${d.nom||'—'})
+14. SIGNATURES
+« Fait à ${d.lieu||'………………'}, le ${dateFin||'………………'} »
+Deux blocs : Signature du consultant (${cons}, pour ${orga}) · Signature du bénéficiaire (${d.nom})
 
 CONTEXTE MÉTIER (données de référence — à intégrer dans les sections ci-dessus, pas en annexe séparée)
-Bénéficiaire : ${d.nom||'—'}, ${d.poste||'—'}, secteur ${d.secteur||'—'}, ancienneté ${d.anc||'—'}
-Contexte de la démarche : ${d.ctx||'—'} · Objectifs : ${[d.o1,d.o2,d.o3].filter(Boolean).join(' / ')||'—'}
+Bénéficiaire : ${d.nom}, ${d.poste||'—'}, secteur ${d.secteur||'—'}, ancienneté ${d.anc||'—'}
 
 Avant de générer, dis-moi : préfères-tu une réponse dans le chat ou un document Word formaté ?`;
 }
@@ -24940,12 +25036,13 @@ const CHECKLIST = [
     { id: 'cl_riasec', label: "Orientation Professionnelle réalisée et restituée", enr: 'Onglet Valeurs & Tests', oblig: true },
     { id: 'cl_16p', label: "Signature Comportementale réalisée", enr: 'Onglet Valeurs & Tests', oblig: false },
     { id: 'cl_fiches', label: "Enquêtes métiers / Fiches ROME réalisées", enr: 'Onglet Fiches Métiers', oblig: false },
-    { id: 'cl_emarg_inv', label: "Émargements signés séances 2 à 7", enr: 'Onglet Émargements', oblig: true },
+    { id: 'cl_emarg_inv', label: "Émargements signés des séances d'investigation", enr: 'Onglet Émargements', oblig: true },
     { id: 'cl_preuve_visio', label: "Séances en visio : preuve de présence archivée (mail de confirmation ou tracking plateforme)", enr: 'Onglet Émargements', oblig: false },
     { id: 'cl_comp', label: "Compétences identifiées et analysées", enr: 'Onglet Analyse & Projet', oblig: true },
     { id: 'cl_plan_inv', label: "Plan d'action ébauché", enr: 'Onglet Plan d\'action', oblig: false },
   ]},
   { cat: 'PHASE DE CONCLUSION', col: '#E97132', items: [
+    { id: 'cl_objectifs', label: "Avancée des objectifs et du critère de réussite renseignée avec le/la bénéficiaire (Oui / Partiellement / Non + commentaire), avant la synthèse", enr: 'Onglet Recueil', oblig: true },
     { id: 'cl_livret_remis', label: "Livret BC remis au bénéficiaire — scan conservé seulement avec son accord (ENR013), sinon relevé des pages signé", enr: 'Onglet Documents légaux', oblig: true },
     { id: 'cl_synthese', label: "Document de synthèse rédigé et remis au bénéficiaire", enr: 'Onglet Synthèse + Prompts IA', oblig: true },
     { id: 'cl_attestation', label: "Attestation ENR013 signée (remise de la synthèse, accord ou refus pour le scan du livret)", enr: 'Onglet Documents légaux', oblig: true },
@@ -24953,7 +25050,7 @@ const CHECKLIST = [
     { id: 'cl_eval_b', label: "Questionnaire de satisfaction bénéficiaire (ENR016) complété", enr: 'Onglet Évaluations', oblig: true },
     { id: 'cl_eval_f', label: "Questionnaire formateur (ENR017) complété", enr: 'Onglet Évaluations', oblig: true },
     { id: 'cl_attestation_sig', label: "Attestation de signature électronique générée et signée", enr: 'Onglet Évaluations', oblig: true },
-    { id: 'cl_emarg_fin', label: "Émargement séance 8 signé + signature globale feuille", enr: 'Onglet Émargements', oblig: true },
+    { id: 'cl_emarg_fin', label: "Émargement de la dernière séance signé + signature globale feuille", enr: 'Onglet Émargements', oblig: true },
     { id: 'cl_sig_cr', label: "Compte-rendu de séance(s) signé (consultant + bénéficiaire)", enr: 'Onglet Calendrier', oblig: true },
     { id: 'cl_plan_fin', label: "Plan d'action définitif validé avec le bénéficiaire", enr: 'Onglet Plan d\'action', oblig: true },
     { id: 'cl_reseau', label: "Proposition réseau personnes ressources (ENR014)", enr: 'Onglet Documents légaux', oblig: false },
@@ -26048,12 +26145,13 @@ async function generateENR002() {
     P([bold("Objectifs identifiés et résultats en fin d'accompagnement\u00a0:")]),
     makeTable(
       ['Objectif', 'Atteint (Oui / Non / Part.)', 'Commentaire résultat'],
-      [
-        [o1||'...', '\u2610 Oui  \u2610 Non  \u2610 Part.', ''],
-        [o2||'...', '\u2610 Oui  \u2610 Non  \u2610 Part.', ''],
-        [o3||'...', '\u2610 Oui  \u2610 Non  \u2610 Part.', ''],
-        ['...', '\u2610 Oui  \u2610 Non  \u2610 Part.', ''],
-      ],
+      (()=>{
+        const bx=(n)=>{const v=getCheckRadio(n);return (v==='Oui'?'\u2611':'\u2610')+' Oui  '+(v==='Non'?'\u2611':'\u2610')+' Non  '+(v==='Partiellement'?'\u2611':'\u2610')+' Part.';};
+        const rows=[[o1||'...',bx('obj1_res'),gv('rb_obj1_com')],[o2||'...',bx('obj2_res'),gv('rb_obj2_com')]];
+        if(o3)rows.push([o3,bx('obj3_res'),gv('rb_obj3_com')]);
+        rows.push([gv('rb_crit')?'Critère de réussite : '+gv('rb_crit'):'Critère de réussite : ...',bx('crit_res'),gv('rb_crit_com')]);
+        return rows;
+      })(),
       [3800, 2200, 3038]
     ),
     space(),
@@ -27734,200 +27832,170 @@ function guideCapture(desc){return `<div style="background:#f9f9f9;border:2px da
 function renderGuideUser(){
   const el=document.getElementById('guide-user-content');
   if(!el)return;
+  const nbEtapes=CHECKLIST.flatMap(x=>x.items).length, nbPhases=CHECKLIST.length;
   el.innerHTML=`
   <div style="max-width:860px">
     <div style="background:linear-gradient(135deg,#074F6A,#156082);color:white;padding:20px 24px;border-radius:12px;margin-bottom:20px">
-      <div style="font-size:22px;font-weight:700;margin-bottom:4px">📖 Guide utilisateur — RELIANCE® v7.4</div>
-      <div style="font-size:12px;opacity:.85">Méthode RELIANCE® · RP Coaching & Formation</div>
-      <div style="font-size:11px;opacity:.7;margin-top:6px">Pour les consultants — langage simple, pas à pas</div>
+      <div style="font-size:22px;font-weight:700;margin-bottom:4px">📖 Guide utilisateur — Méthode RELIANCE® v7.4</div>
+      <div style="font-size:12px;opacity:.85">RP Coaching & Formation · application de conduite du bilan de compétences</div>
+      <div style="font-size:11px;opacity:.7;margin-top:6px">Pour les consultant(e)s — pas à pas, en langage simple · mise à jour de décembre 2026</div>
     </div>
 
-    ${guideSection('🔐','CONNEXION — NOUVEAU (v7.4)',`
-      ${guidePara('L\'écran de connexion propose désormais deux options :')}
-      ${guideLi([
-        '⚪ <strong>Bilan de Compétences</strong>',
-        '⚪ <strong>Bilan d\'Orientation Scolaire</strong>'
-      ])}
-      ${guideLi([
-        'Choisissez <strong>« Bilan de Compétences »</strong> pour votre espace BC',
-        'Si BOS apparaît non disponible → contactez votre administrateur pour activer cette option',
-        'Le mode est fixé à la connexion — pour changer de mode, déconnectez-vous et reconnectez-vous'
-      ])}
-    `)}
-
     ${guideSection('🧭','Comment lire ce guide',`
-      ${guidePara('Ce guide décrit l\'application telle qu\'elle fonctionne aujourd\'hui. Lisez-le une première fois de haut en bas, puis revenez à la section qui vous concerne.')}
-      ${guideInfo('💡 <strong>Astuce :</strong> les encadrés gris 📷 indiquent où insérer une capture d\'écran dans votre version imprimée ou partagée.')}
+      ${guidePara('Ce guide suit l\'ordre d\'un bilan, de l\'entretien préalable au suivi à 6 mois. Lisez-le une fois en entier, puis revenez à la section dont vous avez besoin.')}
       ${guideLi([
         '💡 <strong>Astuce</strong> — pour aller plus vite',
-        '⚠️ <strong>Attention</strong> — point important',
-        '✅ <strong>Bonne pratique</strong> — recommandé en routine'
+        '⚠️ <strong>Attention</strong> — point à ne pas manquer',
+        '✅ <strong>Bonne pratique</strong> — à faire en routine',
+        '📌 <strong>À retenir</strong> — règle du réseau'
       ])}
     `)}
 
-    ${guideSection('1️⃣','Avant de commencer',`
-      ${guideH2('Navigateur et accès')}
-      ${guidePara('Utilisez <strong>Google Chrome</strong> ou <strong>Microsoft Edge</strong>. Ouvrez l\'application depuis le site ou le fichier fourni par RP Coaching (version déployée <strong>v7.4</strong>).')}
-      ${guideCapture('Écran de connexion avec code consultant et mot de passe')}
-      ${guideH2('Votre connexion')}
+    ${guideSection('🔐','Se connecter',`
       ${guideLi([
-        'Saisissez votre <strong>code consultant</strong> (ex. CONS-0003) et votre <strong>mot de passe</strong>',
-        'Après connexion, votre nom apparaît en haut de l\'écran',
-        'Cliquez sur 🔒 pour vous déconnecter en fin de session'
+        '🌐 Ouvrez l\'application dans <strong>Google Chrome</strong> ou <strong>Microsoft Edge</strong>',
+        '⚪ Choisissez <strong>Bilan de Compétences</strong> (l\'option Bilan d\'Orientation Scolaire n\'apparaît que si elle est activée pour vous)',
+        '🔑 Saisissez votre <strong>code consultant</strong> (ex. CONS-0003) et votre <strong>mot de passe</strong>',
+        '🔒 Le mode choisi vaut pour toute la session : pour changer, déconnectez-vous puis reconnectez-vous'
       ])}
       ${guideH2('Les zones de l\'écran')}
       ${guideLi([
-        '<strong>Menu à gauche</strong> — les onglets du bilan, dans l\'ordre conseillé',
-        '<strong>Zone centrale</strong> — les formulaires à remplir',
-        '<strong>Barre du haut</strong> — progression %, sauvegarde, documents Word'
+        '📑 <strong>Menu à gauche</strong> — les onglets, dans l\'ordre du bilan',
+        '✏️ <strong>Zone centrale</strong> — les formulaires à remplir',
+        '📊 <strong>Barre du haut</strong> — progression en %, sauvegarde, documents Word'
       ])}
-      ${guideCapture('Vue d\'ensemble : menu latéral, barre du haut, badge dossier actif')}
-      ${guideWarning('⚠️ L\'onglet <strong>Guide admin</strong> n\'est visible que pour le dirigeant. Vous disposez de l\'onglet <strong>Guide utilisateur</strong> (📖).')}
     `)}
 
-    ${guideSection('2️⃣','Votre dossier = un fichier sur votre ordinateur',`
-      ${guidePara('Chaque bénéficiaire possède <strong>un fichier dossier</strong> (extension <strong>.reliance</strong>). C\'est lui qui contient tout : textes, signatures, checklist, calendrier.')}
-      ${guidePara('L\'<strong>annuaire en ligne</strong> (visible quand vous sauvegardez) ne stocke <em>pas</em> le détail du bilan. Il indique seulement : nom du bénéficiaire, consultant, pourcentage d\'avancement, dates de mise à jour. Le dirigeant s\'en sert pour suivre l\'activité.')}
-      ${guideInfo('📌 <strong>À retenir :</strong> sans fichier .reliance sur votre PC (ou cloud personnel), vous ne pouvez pas reconstituer le dossier complet depuis l\'annuaire seul.')}
-      ${guideCapture('Fenêtre Sauvegarder : liste « Index cloud » et bouton Ouvrir un dossier')}
-    `)}
-
-    ${guideSection('3️⃣','Sauvegarder sans perdre votre travail',`
+    ${guideSection('💾','Votre dossier et vos sauvegardes',`
+      ${guidePara('Chaque bénéficiaire a <strong>un fichier dossier</strong> (extension <strong>.reliance</strong>) rangé sur votre ordinateur ou votre espace de stockage. C\'est lui qui contient tout le bilan : textes, signatures, check-list, calendrier.')}
+      ${guidePara('L\'<strong>annuaire en ligne</strong> ne contient qu\'une fiche légère (bénéficiaire, consultant, % d\'avancement, dates). Il ne permet pas de reconstituer un dossier.')}
       ${guideH2('Trois niveaux de sécurité')}
       ${guideLi([
-        '<strong>Auto-save</strong> (point vert en haut) — brouillon automatique dans le navigateur, environ toutes les secondes. Utile si l\'onglet se ferme par erreur.',
-        '<strong>💾 Sauvegarder</strong> — enregistre le <strong>fichier dossier</strong> sur votre ordinateur et met à jour l\'annuaire en ligne.',
-        '<strong>Enregistrer sous…</strong> — même action, mais vous choisissez un nouvel emplacement ou un nouveau nom de fichier'
+        '🟢 <strong>Sauvegarde automatique</strong> (point vert en haut) — brouillon dans le navigateur, utile si l\'onglet se ferme par erreur',
+        '💾 <strong>Sauvegarder</strong> — enregistre le fichier dossier et met à jour l\'annuaire',
+        '📂 <strong>Enregistrer sous…</strong> — même action, avec un nouvel emplacement ou un nouveau nom'
       ])}
-      ${guideCapture('Bouton Sauvegarder en haut à droite et fenêtre modale des options')}
-      ${guideH2('Ouvrir un dossier existant')}
+      ${guideH2('Ouvrir un dossier ou en créer un')}
       ${guideLi([
-        'Cliquez sur <strong>💾 Sauvegarder</strong> puis <strong>Ouvrir un dossier</strong>',
-        'Sélectionnez le fichier .reliance du bénéficiaire sur votre PC',
-        'Vous pouvez aussi cliquer <strong>Ouvrir fichier</strong> depuis la liste de l\'annuaire (le fichier doit être au même endroit)'
+        '📂 <strong>Sauvegarder → Ouvrir un dossier</strong>, puis choisissez le fichier .reliance',
+        '🆕 <strong>Nouveau bilan</strong> efface l\'écran : sauvegardez d\'abord le dossier en cours'
       ])}
-      ${guideH2('Nouveau bilan')}
-      ${guidePara('Utilisez <strong>Nouveau bilan</strong> seulement après avoir sauvegardé le dossier en cours. Tous les champs affichés seront effacés.')}
-      ${guideSuccess('✅ En fin de chaque séance de travail : Sauvegarder + vérifier que le fichier .reliance est bien dans le dossier du bénéficiaire (OneDrive, clé USB, etc.).')}
+      ${guideSuccess('✅ À la fin de chaque séance : Sauvegarder, puis vérifier que le fichier .reliance est bien dans le dossier du bénéficiaire.')}
     `)}
 
-    ${guideSection('4️⃣','Checklist Qualiopi — votre feuille de route',`
-      ${guidePara('L\'onglet <strong>Checklist</strong> liste <strong>32 étapes</strong> en <strong>4 phases</strong>. Cochez chaque case quand l\'action est réellement faite.')}
+    ${guideSection('☑️','La check-list — votre feuille de route',`
+      ${guidePara('L\'onglet <strong>Checklist</strong> compte <strong>'+nbEtapes+' étapes</strong> réparties en <strong>'+nbPhases+' temps</strong> : avant le bilan, phase préliminaire, investigation, conclusion, suivi après le bilan. Cochez une case seulement quand l\'action est vraiment faite.')}
       ${guideLi([
-        '<strong>Phase préliminaire</strong> — accueil, RGPD, recueil, convention, convocation, calendrier, première émargement…',
-        '<strong>Phase d\'investigation</strong> — tests, compétences, fiches métiers, émargements séances 2 à 7…',
-        '<strong>Phase de conclusion</strong> — synthèse, évaluations, certificat, émargement final, plan d\'action, <strong>compte-rendu de séance(s) signé</strong>…',
-        '<strong>Suivi post-bilan</strong> — RDV 6 mois planifié, suivi documenté, <strong>CR suivi 6 mois signé</strong>, archivage, date de destruction RGPD'
+        '🏷️ <strong>REQUIS</strong> — étape obligatoire pour un dossier conforme',
+        '➡️ Le lien à droite de chaque ligne ouvre le bon onglet',
+        '📧 Certaines cases se cochent seules quand vous utilisez le bouton correspondant (demande EDOF, entrée et sortie de formation)'
       ])}
-      ${guideCapture('Onglet Checklist avec les 4 bandeaux de phase et barre de progression')}
-      ${guideInfo('💡 Les liens → à droite de chaque ligne vous amènent directement au bon onglet.')}
     `)}
 
-    ${guideSection('5️⃣','Démarrer le bilan — ordre conseillé',`
+    ${guideSection('1️⃣','Avant le bilan — ordre conseillé',`
       ${guideLi([
-        '<strong>Bénéficiaire</strong> — nom, coordonnées, dates, financement, objectifs (tout part d\'ici)',
-        '<strong>Checklist</strong> — repérez les étapes à venir',
-        '<strong>RGPD</strong> — information et consentement',
-        '<strong>Recueil des besoins</strong> — ENR002 + signatures',
-        '<strong>Convention</strong> — ENR023 + signatures',
-        '<strong>Convocation</strong> — email au bénéficiaire',
-        '<strong>Calendrier</strong> — séances, calendrier prévisionnel, signatures calendrier'
+        '📋 <strong>Bénéficiaire</strong> — identité, dates, financement, contexte et <strong>objectifs</strong> : tout part d\'ici',
+        '🛡️ <strong>RGPD</strong> — information de la personne',
+        '📝 <strong>Recueil besoins</strong> (ENR002) — complété et signé ; les objectifs s\'y affichent automatiquement',
+        '📄 <strong>Convention</strong> (ENR023) — signée avant la séance 1',
+        '✉️ <strong>Convocation & inscription</strong> — mail d\'inscription, demande de proposition de commande EDOF (financement CPF), convocation',
+        '📅 <strong>Calendrier</strong> — choisissez la <strong>formule</strong> (Complet ou Essentiel), chargez le programme par défaut, puis ajustez dates et horaires avec la personne'
       ])}
-      ${guideCapture('Onglet Bénéficiaire rempli (nom, dates, objectifs)')}
+      ${guideWarning('⚠️ Financement CPF : 11 jours ouvrés au moins entre l\'envoi de la proposition de commande et la séance 1. Le calculateur de l\'onglet Calendrier donne la date au plus tôt.')}
+      ${guideInfo('📌 Pas de séance 1 sans récépissé de déclaration d\'activité (NDA) validé par RP Coaching & Formation.')}
     `)}
 
-    ${guideSection('6️⃣','Pendant le bilan — onglets utiles',`
+    ${guideSection('2️⃣','Pendant le bilan',`
       ${guideTableOngletsInner()}
-      ${guidePara('Remplissez les onglets au fil des séances. La <strong>progression %</strong> en haut augmente quand les champs importants sont renseignés.')}
-      ${guideCapture('Exemple : onglet Valeurs & Tests avec scores et graphiques')}
+      ${guideLi([
+        '🚀 <strong>Séance 1</strong> : écrivez avec la personne son <strong>objectif</strong> et son <strong>critère de réussite</strong> (onglet Recueil besoins, section 4), puis cliquez sur le bouton d\'entrée en formation (onglet Calendrier) pour prévenir RP Coaching & Formation',
+        '✍️ <strong>À chaque séance</strong> : émargement signé, compte rendu court dans le Calendrier ; à distance, gardez une trace de connexion',
+        '🔄 <strong>Programme modifié ?</strong> Notez l\'ajustement dans le Calendrier et faites-le signer'
+      ])}
+      ${guidePara('La <strong>progression en %</strong> augmente quand les champs importants sont remplis. C\'est un indicateur de remplissage, pas une note.')}
     `)}
 
-    ${guideSection('7️⃣','Signatures numériques — où signer ?',`
-      ${guidePara('Plusieurs zones de signature existent. Signez avec la souris (ou un stylet), puis générez le Word correspondant.')}
+    ${guideSection('3️⃣','Fin de bilan — dans cet ordre',`
+      ${guideH2('1. Faire le point sur les objectifs, avec la personne')}
+      ${guidePara('Onglet <strong>Recueil besoins</strong>, section 4 : pour chaque objectif et pour le critère de réussite, cochez <strong>Oui</strong>, <strong>Partiellement</strong> ou <strong>Non</strong> et écrivez en quelques mots <em>en quoi</em>. Faites-le pendant la séance de validation du projet ou au début de la dernière séance.')}
+      ${guideWarning('⚠️ La synthèse reprend ces réponses telles quelles. Si une case est vide, la synthèse affiche « [à compléter avec le bénéficiaire] ».')}
+      ${guideH2('2. Préparer la synthèse')}
       ${guideLi([
-        '<strong>Recueil des besoins</strong> — signatures consultant et bénéficiaire',
-        '<strong>Calendrier</strong> — bloc « Signatures Calendrier Prévisionnel » (consultant + bénéficiaire)',
-        '<strong>Calendrier</strong> — bloc « Signatures Compte-rendu de séance » (document CR global)',
-        '<strong>Émargements</strong> — par séance + feuille globale',
-        '<strong>Convention, documents légaux, évaluations, suivi 6 mois</strong> — selon les blocs prévus dans chaque onglet'
+        '📋 Onglet <strong>Prompts IA</strong> : préparez les textes (parcours, compétences, tests, projet, plan, conclusion)',
+        '👁 Onglet <strong>Synthèse</strong> : copiez le prompt de synthèse complète et générez le Word',
+        '🔤 Dans le Word, remplacez <strong>[Prénom]</strong> et <strong>[Nom]</strong> par le prénom et le nom de la personne',
+        '🤝 Relisez la version de travail <strong>avec la personne</strong> : la synthèse est co-construite et lui appartient'
       ])}
-      ${guideCapture('Pads de signature côte à côte (consultant / bénéficiaire)')}
-      ${guideSuccess('✅ Bonne habitude : faire signer le bénéficiaire à l\'écran en fin de séance, puis télécharger le Word tout de suite.')}
+      ${guideH2('3. Remettre et clôturer')}
+      ${guideLi([
+        '🏛️ <strong>Documents légaux</strong> — attestation de remise ENR013, certificat de réalisation ENR015',
+        '⭐ <strong>Évaluations</strong> — questionnaire bénéficiaire ENR016 et questionnaire consultant ENR017',
+        '✅ <strong>Émargements</strong> — dernière séance + signature globale',
+        '📊 <strong>Plan d\'action</strong> — version définitive validée avec la personne',
+        '🏁 <strong>Calendrier</strong> — bouton de sortie de formation sur la dernière séance'
+      ])}
+      ${guideWarning('⚠️ La synthèse est confidentielle : jamais transmise à un tiers sans l\'accord écrit de la personne.')}
     `)}
 
-    ${guideSection('8️⃣','Documents Word — sans passer par l\'IA',`
-      ${guideH2('Deux façons de télécharger')}
+    ${guideSection('🔄','Suivi à 6 mois',`
       ${guideLi([
-        '<strong>📄 Générer Word</strong> (barre du haut) — panneau avec les documents principaux + bouton « Télécharger TOUS »',
-        '<strong>Boutons dans chaque onglet</strong> — ex. ENR002 dans Recueil, ENR003 dans Calendrier, CR séances, RDV 6 mois…'
+        '📅 Onglet <strong>Suivi 6 mois</strong> : la date prévue se calcule à partir de la fin du bilan ; ajustez-la si besoin et choisissez la modalité',
+        '📝 Cette date et cette modalité sont reprises automatiquement à la fin de la synthèse',
+        '🗒️ Le jour du suivi : compte rendu, satisfaction (recommandation, note de 1 à 5), signatures, puis Word « RDV 6 mois »',
+        '☑️ Cochez dans la check-list : RDV planifié, suivi documenté, compte rendu signé'
       ])}
-      ${guideCapture('Panneau Générer Word avec la grille de documents')}
-      ${guideH2('Documents disponibles (principaux)')}
-      ${guideLi([
-        'Convocation · ENR002 Recueil · ENR003 Calendrier · ENR023 Convention',
-        'ENR034 Émargements · Compte-rendu de séances · CR RDV 6 mois',
-        'ENR015 Certificat · ENR016 / ENR017 Évaluations · Attestation de signature électronique',
-        'Documents légaux (ENR013 attestation de remise, ENR014 réseau…)'
-      ])}
-      ${guidePara('Les fichiers se téléchargent dans votre dossier <strong>Téléchargements</strong>. Déplacez-les ensuite dans le dossier du bénéficiaire.')}
     `)}
 
-    ${guideSection('9️⃣','Fin de bilan',`
+    ${guideSection('🤖','Prompts IA — règles d\'usage',`
+      ${guidePara('Les prompts préparent des textes pour <a href="https://claude.ai" target="_blank" style="color:#074F6A">Claude.ai</a> : vous copiez le prompt, vous collez la réponse dans la zone jaune de l\'application.')}
       ${guideLi([
-        '<strong>Synthèse</strong> — document remis au bénéficiaire (textes via Prompts IA ou saisie manuelle)',
-        '<strong>Documents légaux</strong> — attestation de remise ENR013, certificat ENR015',
-        '<strong>Évaluations</strong> — ENR016 bénéficiaire, ENR017 formateur, <strong>Attestation de signature Word</strong>',
-        '<strong>Émargements</strong> — séance 8 + signature globale',
-        '<strong>Plan d\'action</strong> — version définitive validée'
+        '🕶️ <strong>Pseudonymisation automatique</strong> — le prénom et le nom de la personne sont remplacés par [Prénom] et [Nom] dans tout ce qui est copié, y compris les textes déjà générés. Ne les retapez jamais dans Claude.ai',
+        '🏷️ <strong>Nomenclature</strong> — seuls les noms Méthode RELIANCE® sont utilisés : Boussole de Valeurs, Orientation Professionnelle, Signature Comportementale',
+        '⏱️ <strong>Durées</strong> — calculées à partir du Calendrier et de la formule : corrigez le Calendrier plutôt que le texte',
+        '🎯 <strong>Objectifs</strong> — l\'IA reprend vos réponses Oui / Partiellement / Non sans les modifier : c\'est vous et la personne qui décidez'
       ])}
-      ${guideWarning('⚠️ La synthèse est confidentielle : ne la transmettez pas à un tiers sans accord écrit du bénéficiaire.')}
-      ${guideCapture('Onglet Évaluations avec boutons Word et attestation de signature')}
+      ${guideInfo('💡 L\'IA aide à rédiger. Vous restez responsable du contenu : relisez, corrigez, puis relisez avec la personne (Charte IA REF020).')}
     `)}
 
-    ${guideSection('🔟','Suivi à 6 mois',`
-      ${guidePara('Onglet <strong>Suivi 6 mois</strong> : planifiez le RDV, rédigez le compte rendu, recueillez la satisfaction (commentaire, recommandation organisme, note 1 à 5), signez avec les pads dédiés, exportez le <strong>Word RDV 6 mois</strong>.')}
+    ${guideSection('📄','Documents Word et signatures',`
       ${guideLi([
-        'Date de suivi prévue (environ 6 mois après la fin du bilan)',
-        'Statut : à planifier, planifié, réalisé…',
-        'Cochez dans la checklist : RDV planifié + suivi documenté + CR signé'
+        '📄 <strong>Générer Word</strong> (barre du haut) — tous les documents principaux, avec un bouton « Télécharger TOUS »',
+        '🔘 <strong>Boutons dans chaque onglet</strong> — ENR002 dans Recueil besoins, ENR003 et comptes rendus dans Calendrier, RDV 6 mois dans Suivi 6 mois…',
+        '✍️ <strong>Signatures</strong> — à la souris ou au stylet dans les cadres prévus (recueil, calendrier, comptes rendus, émargements, convention, évaluations, suivi) ; un cadre non signé laisse la place pour une signature manuscrite dans le Word',
+        '📁 Les fichiers arrivent dans <strong>Téléchargements</strong> : rangez-les ensuite dans le dossier du bénéficiaire'
       ])}
-      ${guideCapture('Onglet Suivi 6 mois : formulaire, étoiles de note, signatures')}
+      ${guideSuccess('✅ Faites signer à l\'écran en fin de séance, puis téléchargez le Word tout de suite.')}
     `)}
 
-    ${guideSection('1️⃣1️⃣','Aide à la rédaction — Prompts IA (optionnel)',`
-      ${guidePara('L\'onglet <strong>Prompts IA</strong> prépare des textes pour <a href="https://claude.ai" target="_blank" style="color:#074F6A">Claude.ai</a>. Vous copiez le prompt, vous collez la réponse dans la zone jaune de l\'application.')}
-      ${guideLi([
-        'Parcours · Compétences · Tests · Projet · Plan d\'action · Conclusion',
-        '<strong>Mind Map</strong> — visuel optionnel à insérer en annexe de la synthèse'
-      ])}
-      ${guideInfo('💡 L\'IA aide à rédiger ; vous restez responsable du contenu final (Qualiopi indicateur 15 — co-écriture avec le bénéficiaire pour la synthèse).')}
-      ${guideCapture('Onglet Prompts IA avec bouton Copier le prompt')}
-    `)}
-
-    ${guideSection('1️⃣2️⃣','Incident qualité et RGPD',`
+    ${guideSection('🚨','Incident qualité et RGPD',`
       ${guideH2('Incident qualité')}
-      ${guidePara('Si un problème survient (réclamation, abandon, dysfonctionnement…), renseignez l\'onglet <strong>Incident qualité</strong>. Un voyant 🚨 apparaît dans le menu.')}
-      ${guideH2('RGPD')}
-      ${guidePara('Onglet <strong>RGPD</strong> : consentement, durée de conservation, documents de travail détruits en fin de bilan, synthèse conservée 3 ans au plus (Code du travail, art. R6313-7) ; le rappel de conservation est dans l\'onglet Documents légaux ; les preuves de réalisation sont conservées 5 ans (CG Mon Compte Formation, art. 7.3).')}
-      ${guideCapture('Onglet RGPD avec date de destruction')}
+      ${guidePara('Réclamation, abandon, difficulté : renseignez l\'onglet <strong>Incident qualité</strong> et prévenez RP Coaching & Formation sans attendre. Un voyant 🚨 apparaît dans le menu.')}
+      ${guideH2('RGPD et conservation')}
+      ${guidePara('Onglet <strong>RGPD</strong> et rappel de conservation dans <strong>Documents légaux</strong> : documents de travail détruits en fin de bilan ; synthèse conservée 3 ans au plus (Code du travail, art. R6313-7) ; preuves de réalisation conservées 5 ans (CG Mon Compte Formation, art. 7.3). Les pièces administratives sont rangées dans le dossier client selon la liste communiquée par l\'organisme de formation.')}
     `)}
 
     ${guideSection('❓','Questions fréquentes',`
       ${guideH2('J\'ai perdu mes données')}
       ${guideLi([
-        'Ouvrez le dernier fichier .reliance du bénéficiaire via <strong>Ouvrir un dossier</strong>',
-        'Si vous n\'avez pas de fichier : le brouillon auto-save peut aider sur le <em>même</em> PC et le <em>même</em> navigateur',
-        'Sinon les données ne sont pas récupérables — d\'où l\'importance de sauvegarder le fichier dossier'
+        '📂 Rouvrez le dernier fichier .reliance du bénéficiaire (Sauvegarder → Ouvrir un dossier)',
+        '🟢 Sans fichier : le brouillon automatique peut aider, sur le <em>même</em> ordinateur et le <em>même</em> navigateur',
+        '⚠️ Sinon, les données ne sont pas récupérables : sauvegardez le fichier dossier à chaque séance'
       ])}
       ${guideH2('Je travaille sur un autre ordinateur')}
-      ${guidePara('Copiez le fichier .reliance (clé USB, OneDrive…). Ouvrez-le sur le nouvel ordinateur. L\'annuaire en ligne vous rappelle quels dossiers existent, mais c\'est le fichier qui contient le bilan.')}
+      ${guidePara('Copiez le fichier .reliance (clé USB, espace de stockage) et ouvrez-le sur le nouvel ordinateur.')}
+      ${guideH2('Le prompt contient [Prénom] et [Nom]')}
+      ${guidePara('C\'est voulu : aucun nom ne part vers l\'IA. Remplacez ces repères dans le Word final.')}
+      ${guideH2('Les durées de la synthèse ne correspondent pas')}
+      ${guidePara('Vérifiez la formule et les durées des séances dans l\'onglet Calendrier : la synthèse les reprend de là.')}
       ${guideH2('Le Word ne s\'ouvre pas correctement')}
-      ${guidePara('Utilisez Microsoft Word. Cliquez « Activer la modification » si le mode protégé s\'affiche. Regénérez le document depuis l\'application si besoin.')}
+      ${guidePara('Utilisez Microsoft Word et cliquez sur « Activer la modification » si le mode protégé s\'affiche. Sinon, regénérez le document depuis l\'application.')}
+      ${guideH2('Un écart, un bug, une idée ?')}
+      ${guidePara('Écrivez à <strong>contact@rodrigueponcet.fr</strong>.')}
     `)}
 
     <div style="background:#f5f5f5;border-radius:8px;padding:12px 16px;font-size:11px;color:#666;margin-top:20px;text-align:center">
-      RELIANCE® v7.4 · RP Coaching & Formation · contact@rodrigueponcet.fr · 06 74 03 59 37<br>
-      Guide utilisateur · Généré le ${new Date().toLocaleDateString('fr-FR')}
+      Méthode RELIANCE® v7.4 · RP Coaching & Formation · contact@rodrigueponcet.fr · 06 74 03 59 37<br>
+      Guide utilisateur · version de décembre 2026 · affiché le ${new Date().toLocaleDateString('fr-FR')}
     </div>
   </div>`;
 }
@@ -27935,12 +28003,13 @@ function renderGuideUser(){
 function guideTableOngletsInner(){
   return `<table style="width:100%;border-collapse:collapse;font-size:11px;margin:10px 0">
     <tr style="background:#074F6A;color:white"><th style="padding:6px 8px;text-align:left">Onglet</th><th style="padding:6px 8px;text-align:left">Usage</th></tr>
-    <tr><td style="padding:6px 8px;border:1px solid #ddd">Valeurs & Tests</td><td style="padding:6px 8px;border:1px solid #ddd">Boussole, orientation pro., personnalité</td></tr>
-    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">Analyse & Projet</td><td style="padding:6px 8px;border:1px solid #ddd">Compétences, projet, vigilances</td></tr>
-    <tr><td style="padding:6px 8px;border:1px solid #ddd">Fiches métiers</td><td style="padding:6px 8px;border:1px solid #ddd">Enquêtes / ROME</td></tr>
-    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">Étapes RELIANCE®</td><td style="padding:6px 8px;border:1px solid #ddd">Contenus des 4 étapes</td></tr>
-    <tr><td style="padding:6px 8px;border:1px solid #ddd">Plan d'action</td><td style="padding:6px 8px;border:1px solid #ddd">Actions, priorités, échéances</td></tr>
-    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">Émargements</td><td style="padding:6px 8px;border:1px solid #ddd">Présence et signatures par séance</td></tr>
+    <tr><td style="padding:6px 8px;border:1px solid #ddd">📅 Calendrier</td><td style="padding:6px 8px;border:1px solid #ddd">Formule, séances, comptes rendus, ajustements, entrée et sortie de formation</td></tr>
+    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">✅ Émargements</td><td style="padding:6px 8px;border:1px solid #ddd">Présence et signatures par séance, traces des séances à distance</td></tr>
+    <tr><td style="padding:6px 8px;border:1px solid #ddd">🔮 Valeurs & Tests</td><td style="padding:6px 8px;border:1px solid #ddd">Boussole de Valeurs, Orientation Professionnelle, Signature Comportementale</td></tr>
+    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">🧠 Analyse & Projet</td><td style="padding:6px 8px;border:1px solid #ddd">Compétences, points forts, vigilances, projet retenu et secondaire</td></tr>
+    <tr><td style="padding:6px 8px;border:1px solid #ddd">🗂️ Fiches Métiers</td><td style="padding:6px 8px;border:1px solid #ddd">Pistes explorées, enquêtes métiers, codes ROME</td></tr>
+    <tr style="background:#f9f9f9"><td style="padding:6px 8px;border:1px solid #ddd">🔵 Étapes RELIANCE®</td><td style="padding:6px 8px;border:1px solid #ddd">Contenus, outils et résultats des 4 étapes : Se recentrer, Se comprendre, Choisir, S'engager</td></tr>
+    <tr><td style="padding:6px 8px;border:1px solid #ddd">📊 Plan d'action</td><td style="padding:6px 8px;border:1px solid #ddd">Actions, priorités, délais, ressources</td></tr>
   </table>`;
 }
 
@@ -27959,7 +28028,6 @@ function renderGuideAdmin(){
       ${guidePara('Vous pilotez l\'activité des bilans : consultants sur le terrain, vous sur la vision et les contrôles (Qualiopi, financeurs, RGPD).')}
       ${guidePara('L\'application ne remplace pas votre dossier papier ou comptable. Elle centralise le <strong>suivi des dossiers</strong> et la <strong>production des documents</strong> par chaque consultant.')}
       ${guideInfo('📌 Connectez-vous avec le code <strong>DIRIGEANT</strong>. L\'onglet <strong>Guide admin</strong> (🔐) n\'apparaît que pour ce profil.')}
-      ${guideCapture('Connexion DIRIGEANT et onglet Guide admin visible dans le menu')}
     `)}
 
     ${guideSection('2️⃣','Deux lieux de données — à comprendre absolument',`
@@ -27967,7 +28035,6 @@ function renderGuideAdmin(){
       ${guidePara('Le <strong>fichier dossier</strong> contient <strong>tout le bilan</strong> : formulaires, signatures, checklist, calendrier, textes. Il reste sur le <strong>poste du consultant</strong> (disque, OneDrive, clé USB). Vous ne le voyez pas automatiquement dans l\'annuaire.')}
       ${guideH2('L\'annuaire en ligne — vue dirigeant')}
       ${guidePara('Enregistre une <strong>fiche légère</strong> par dossier : nom du bénéficiaire, code consultant, <strong>% d\'avancement</strong>, dates. C\'est l\'outil de suivi pour vous. <strong>Aucun détail</strong> du contenu du bilan (pas de textes, pas de signatures) n\'y est stocké.')}
-      ${guideCapture('Schéma ou capture : fichier dossier sur PC consultant vs liste index cloud')}
       ${guideWarning('⚠️ <strong>RGPD :</strong> les données sensibles du bilan sont chez le consultant, dans le fichier dossier. L\'annuaire en ligne est un registre d\'activité, pas une copie du dossier client.')}
     `)}
 
@@ -27979,7 +28046,6 @@ function renderGuideAdmin(){
         'La liste affiche les dossiers de <strong>tous les consultants</strong> (annuaire en ligne)',
         'Chaque ligne indique : nom, code consultant, % d\'avancement, date de mise à jour'
       ])}
-      ${guideCapture('Liste index cloud avec plusieurs consultants et pourcentages')}
       ${guideH2('Ouvrir le détail d\'un dossier')}
       ${guidePara('Le bouton <strong>Ouvrir fichier</strong> demande de sélectionner le <strong>fichier dossier</strong> sur un PC. En pratique, seul le consultant (ou vous si il vous l\'envoie) possède ce fichier.')}
       ${guidePara('<strong>Supprimer index</strong> retire la ligne de l\'annuaire en ligne, pas le fichier sur le PC du consultant.')}
@@ -28002,7 +28068,6 @@ function renderGuideAdmin(){
         '<strong>Audit dossiers</strong> — vue par consultant, export Excel/CSV pour le dirigeant',
         'Même annuaire en ligne que l\'app bilan (base partagée)'
       ])}
-      ${guideCapture('Écran Admin Consultants — onglet Audit avec liste des dossiers')}
       ${guidePara('Cette application ne permet pas de lire le contenu détaillé d\'un bilan : elle complète l\'annuaire, elle ne le remplace pas.')}
     `)}
 
@@ -28027,13 +28092,13 @@ function renderGuideAdmin(){
       ])}
       ${guideH2('Indicateurs Qualiopi couverts par RELIANCE®')}
       ${guideLi([
-        'Ind. 2 — objectifs (recueil, convention)',
-        'Ind. 6 / 7 — accompagnement et résultats (émargements, évaluations, certificat)',
-        'Ind. 9 — satisfaction (ENR016, ENR017)',
-        'Ind. 13 — traçabilité (émargements signés)',
-        'Ind. 15 — accessibilité / co-écriture synthèse (processus Prompts IA)'
+        'Ind. 4 — analyse du besoin (recueil des besoins ENR002)',
+        'Ind. 5 et 6 — objectifs et contenus (calendrier ENR003, convention ENR023)',
+        'Ind. 9 — information sur le déroulement (convocation, livret d\'accueil)',
+        'Ind. 10 — adaptation et suivi (ajustements du calendrier, comptes rendus, suivi à 6 mois)',
+        'Ind. 11 — atteinte des objectifs (recueil des besoins section 4, reprise dans la synthèse)',
+        'Ind. 30 — appréciations (ENR016 bénéficiaire, ENR017 consultant)'
       ])}
-      ${guideCapture('Dossier type : fichier dossier + PDF/Word archivés par bénéficiaire')}
     `)}
 
     ${guideSection('8️⃣','RGPD — responsable de traitement',`
@@ -29357,6 +29422,7 @@ TON ET PHRASÉ :
           <tr><td><input class="fi" id="bos_obj3"></td><td><select class="fs" id="bos_obj3_atteint"><option value="">—</option><option>Oui</option><option>Partiellement</option><option>Non</option></select></td><td><input class="fi" id="bos_obj3_com"></td></tr>
         </tbody>
       </table>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">🎯 Colonnes « Atteint » et « Commentaire » : à compléter avec le jeune et sa famille en fin de bilan, <strong>avant</strong> la synthèse. La synthèse reprend ces réponses telles quelles.</div>
     </div>
     <div class="fg"><div class="fl">Conclusion entretien préalable</div>
       <div style="display:flex;flex-direction:column;gap:6px;margin:6px 0">
@@ -29647,7 +29713,78 @@ TON ET PHRASÉ :
     ${bosSigTripleSection('Signatures — Synthèse BOS', ['sig_bos_syn_cons', 'sig_bos_syn_fam', 'sig_bos_syn_rl'], ['Consultant', 'Le jeune / Famille', 'Représentant légal'])}`;
   }
 
+  // ── Prompts IA : pseudonymisation et nomenclature Méthode RELIANCE® (déc. 2026) ──
+  // Tous les prompts passent par copyBosPromptToClipboard : le texte final y est nettoyé.
+  const BOS_NOMENCL_TOKEN = '%%NOMENCLATURE_RELIANCE%%';
+  const BOS_NOMENCL_RULE = '• NOMENCLATURE DES TESTS MÉTHODE RELIANCE® : écrire uniquement « Boussole de Valeurs », « Orientation Professionnelle » et « Signature Comportementale ». Ne jamais écrire Schwartz, RIASEC, Holland, Myers-Briggs, MBTI, 16 Personalities ni 16P.';
+  const BOS_PSEUDO_RULE = '• PSEUDONYMISATION : le jeune est désigné par [Prénom] et [Nom], ses représentants légaux par [Parent 1] et [Parent 2]. Conserver ces repères tels quels (le consultant les remplace dans le Word final). Ne jamais inventer de prénom ni de nom.';
+  function _bosEscRe(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function bosPseudonymiser(txt) {
+    let t = String(txt == null ? '' : txt);
+    const B = '(^|[^A-Za-zÀ-ÖØ-öø-ÿ])', E = '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ])';
+    const swap = (pat, by, fl) => { t = t.replace(new RegExp(B + pat + E, fl || 'gi'), (m, a) => a + by); };
+    const mot = w => { const c = w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); return '(?:' + _bosEscRe(c) + '|' + _bosEscRe(w.toUpperCase()) + ')'; };
+    const words = v => String(v || '').trim().split(/\s+/).filter(w => w.length >= 2);
+    const personnes = [
+      { pre: gv('bos_jeune_prenom'), nom: gv('bos_jeune_nom'), full: '[Prénom] [Nom]', p: '[Prénom]', n: '[Nom]' },
+      { pre: gv('bos_rl1_prenom'), nom: gv('bos_rl1_nom'), full: '[Parent 1]', p: '[Parent 1]', n: '[Nom]' },
+      { pre: gv('bos_rl2_prenom'), nom: gv('bos_rl2_nom'), full: '[Parent 2]', p: '[Parent 2]', n: '[Nom]' }
+    ];
+    // 1) noms complets (prénom + nom, dans les deux sens)
+    personnes.forEach(x => {
+      const pw = words(x.pre), nw = words(x.nom);
+      if (pw.length && nw.length) {
+        const pp = pw.map(_bosEscRe).join('[\\s-]+'), nn = nw.map(_bosEscRe).join('[\\s-]+');
+        swap(pp + '[\\s-]+' + nn, x.full);
+        swap(nn + '[\\s-]+' + pp, x.full);
+      }
+    });
+    // 2) mots seuls, écrits avec majuscule ou en capitales (pour ne pas toucher un mot courant)
+    personnes.forEach(x => {
+      words(x.nom).forEach(w => swap(mot(w), x.n, 'g'));
+      words(x.pre).forEach(w => swap(mot(w), x.p, 'g'));
+    });
+    return t;
+  }
+  function bosNomenclature(txt) {
+    if (typeof nomenclatureReliance === 'function') return nomenclatureReliance(txt);
+    return String(txt == null ? '' : txt)
+      .replace(/\s*\((?:RIASEC|Holland|Schwartz|MBTI|16P)\)/gi, '')
+      .replace(/\bRIASEC\b/g, 'Orientation Professionnelle')
+      .replace(/\bSchwartz\b/g, 'Boussole de Valeurs')
+      .replace(/\b(?:MBTI|Myers[\s-]*Briggs|16\s*Personalities|16P)\b/gi, 'Signature Comportementale');
+  }
+  function finalizeBosPrompt(prompt) {
+    return bosNomenclature(bosPseudonymiser(prompt)).split(BOS_NOMENCL_TOKEN).join(BOS_NOMENCL_RULE + '\n' + BOS_PSEUDO_RULE);
+  }
+  function bosAge(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '—';
+    const n = new Date(), b = new Date(+m[1], +m[2] - 1, +m[3]);
+    let a = n.getFullYear() - b.getFullYear();
+    if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--;
+    return a > 0 && a < 40 ? a + ' ans' : '—';
+  }
+  function bosDureeMin(txt) { const m = String(txt || '').match(/(\d+)\s*h\s*(\d*)/i); return m ? parseInt(m[1] || 0, 10) * 60 + parseInt(m[2] || 0, 10) : 0; }
+  function bosFmtMin(m) { return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
+  function bosCodeOP() {
+    if (typeof riasec === 'undefined') return '—';
+    const s = [...riasec].sort((a, b) => b.score - a.score).slice(0, 3);
+    return s.map(r => r.code).join(' · ') + ' (' + s.map(r => r.label).join(', ') + ')';
+  }
+  /** Objectifs + atteinte (onglet Contexte & besoins), lignes vides ignorées */
+  function formatBosObjectifsTxt(d) {
+    const lignes = [];
+    [1, 2, 3].forEach(n => {
+      const lib = String(d['bos_obj' + n] || '').trim();
+      if (!lib) return;
+      lignes.push('- Objectif ' + n + ' : ' + lib + ' | Atteint : ' + (d['bos_obj' + n + '_atteint'] || '[à compléter avec le jeune et sa famille]') + ' | Commentaire : ' + (String(d['bos_obj' + n + '_com'] || '').trim() || '—'));
+    });
+    return lignes.length ? lignes.join('\n') : '- Aucun objectif renseigné dans l\'onglet Contexte & besoins.';
+  }
+
   function copyBosPromptToClipboard(prompt) {
+    prompt = finalizeBosPrompt(prompt);
     const done = () => {
       if (typeof showToast === 'function') showToast('📋 Prompt copié — Collez dans Claude.ai', 'green');
     };
@@ -29763,14 +29900,15 @@ Type : ${t.p16}`;
 
   /** Programme réel — onglet Programme (#bos-cal-tbody). */
   function formatBosProgrammeTxt() {
-    const seances = readBosSeances();
+    const seances = readBosSeances().filter(s => s.obj || s.date);
+    const total = seances.reduce((a, s) => a + bosDureeMin(s.duree), 0);
     const programmeTxt = seances
-      .filter(s => s.obj || s.date)
-      .map(s => `Séance ${s.num}${s.date ? ' — ' + s.date : ''}
+      .map(s => `Séance ${s.num}${s.date ? ' — ' + formatBosDate(s.date) : ''}${s.horaires ? ' · ' + s.horaires : ''}${s.duree ? ' · ' + s.duree : ''}
 Objectif : ${s.obj || '—'}
 Outils : ${s.outils || '—'}`)
       .join('\n\n');
-    return programmeTxt || 'Programme non renseigné';
+    if (!programmeTxt) return 'Programme non renseigné';
+    return programmeTxt + '\n\nDURÉE TOTALE DES SÉANCES (calculée à partir du programme) : ' + bosFmtMin(total) + ' — utiliser uniquement les durées du programme, aucune autre.';
   }
 
   function formatBosSeancesTxt(seances) {
@@ -29812,8 +29950,7 @@ Outils : ${s.outils || '—'}`)
         'Étape ' + (idx + 1) + ' — ' + step.name + ' (' + step.phase + ')\n' +
         'Contenus & travaux : ' + (contenus || '—') + '\n' +
         'Résultats : ' + (resultats || '—') + '\n' +
-        'Outils : ' + (outils || '—') + '\n' +
-        'Durée : ' + (duree || '—')
+        'Outils : ' + (outils || '—')
       );
     });
     return blocks.length ? blocks.join('\n\n') : '—';
@@ -29838,8 +29975,6 @@ Outils : ${s.outils || '—'}`)
 
   function formatBosEvalDetailTxt(d) {
     const lines = [
-      'Objectifs bilan : ' + [d.bos_obj1, d.bos_obj2, d.bos_obj3].filter(Boolean).join(' / ') || '—',
-      'Atteinte obj.1 (jeune) : ' + (d.bos_obj1_atteint || '—') + ' — ' + (d.bos_obj1_com || ''),
       'Le jeune — Satisfaction : ' + (d['bos-eval-jeune-stars'] || '0') + '/5',
       'Points positifs : ' + (d['bos-eval-jeune-positifs'] || '—'),
       'À améliorer : ' + (d['bos-eval-jeune-ameliorer'] || '—'),
@@ -29856,7 +29991,7 @@ Outils : ${s.outils || '—'}`)
 
   function formatBosRdvPostTxt(d) {
     if (!d['bos-rdv-post-date'] && !d['bos-rdv-post-notes']) return '';
-    return '\n\nRDV POST BOS\nDate : ' + (d['bos-rdv-post-date'] || '—') +
+    return '\n\nRDV POST BOS\nDate : ' + formatBosDate(d['bos-rdv-post-date']) +
       ' · Modalité : ' + (d['bos-rdv-post-modalite'] || '—') +
       '\nNotes : ' + (d['bos-rdv-post-notes'] || '—') +
       ' · Réalisé : ' + (d['bos-rdv-post-realise'] ? 'Oui' : 'Non');
@@ -29871,14 +30006,16 @@ Outils : ${s.outils || '—'}`)
     const d = collectBosData();
     const jeune = getBosJeuneLabel(d);
     const etapesTxt = formatBosRelianceEtapesTxt(d);
-    const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE® (RP Coaching & Formation). Rédige la section "Présentation du jeune et contexte" de la synthèse BOS officielle.
+    const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE® (${d.bos_orga || 'RP Coaching & Formation'}). Rédige la section "Présentation du jeune et contexte" de la synthèse BOS officielle.
+
+${BOS_NOMENCL_TOKEN}
 
 JEUNE : ${jeune}
-Date de naissance : ${d.bos_jeune_dob || '—'}
+Âge : ${bosAge(d.bos_jeune_dob)}
 Niveau : ${d.bos_niveau || '—'} · Classe : ${d.bos_classe || '—'} · Établissement : ${d.bos_etablissement || '—'}
 Spécialités : ${d.bos_specialites || '—'}
 Consultant : ${d.bos_cons || '—'} · Lieu : ${d.bos_lieu || '—'}
-Période : du ${d.bos_date_debut || '—'} au ${d.bos_date_fin || '—'} · Modalité : ${d.bos_prog_modal || '—'}
+Période : du ${formatBosDate(d.bos_date_debut)} au ${formatBosDate(d.bos_date_fin)} · Modalité : ${d.bos_prog_modal || '—'}
 Financement : ${d.bos_financement || '—'}
 
 CONTEXTE ET BESOINS
@@ -29892,7 +30029,6 @@ Contraintes programme : ${d.bos_prog_contraintes || '—'}
 ${formatBosProgrammeTxt()}
 
 ── ÉTAPES RELIANCE® ──
-(Onglet Étapes RELIANCE — champs #p11 : e1c/e1r/e1o/e1d … e4c/e4r/e4o/e4d)
 ${etapesTxt}
 
 2-3 paragraphes fluides, valorisants, professionnels.
@@ -29909,9 +30045,11 @@ Avant de générer ta réponse, pose-moi cette question : Préfères-tu une rép
     const jeune = getBosJeuneLabel(d);
     const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Rédige l'analyse des résultats des tests pour le document de synthèse officiel.
 
+${BOS_NOMENCL_TOKEN}
+
 JEUNE : ${jeune}
 
-── BOUSSOLE DE VALEURS (Schwartz) ──
+── BOUSSOLE DE VALEURS ──
 Résultats (toutes valeurs, scores /100) : ${t.valAll}
 Top 3 : ${t.topVal}
 Détail top 3 :
@@ -29921,8 +30059,8 @@ Analyse : Pour chaque valeur dominante (top 3) :
 - Projection dans les choix d'orientation
 - Points de vigilance
 
-── ORIENTATION PROFESSIONNELLE (RIASEC) ──
-Code dominant (top 3 lettres) : ${t.riasecCode}
+── ORIENTATION PROFESSIONNELLE ──
+Code dominant : ${bosCodeOP()} (toujours écrit sous cette forme)
 Scores par dimension : ${t.riasecAll}
 Top 2 détaillé :
 ${t.riasecTop2Detail}
@@ -29933,7 +30071,7 @@ Analyse : Pour chaque lettre dominante (top 2) :
 
 ── SIGNATURE COMPORTEMENTALE ──
 Type : ${t.p16}
-(Note : l'application RELIANCE enregistre le type choisi sur la grille 16 profils — pas de scores de dichotomies MBTI saisis.)
+(Note : l'application enregistre le type retenu en 4 lettres, sans scores détaillés.)
 Analyse :
 - Ce que ce profil signifie pour ce jeune
 - Style d'apprentissage et de travail
@@ -29971,11 +30109,13 @@ Avant de générer ta réponse, pose-moi cette question : Préfères-tu une rép
 
     const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Rédige la section "Exploration métiers et pistes" de la synthèse BOS.
 
+${BOS_NOMENCL_TOKEN}
+
 JEUNE : ${jeune}
 
 PROFIL RELIANCE® (lien avec les métiers) :
 - Boussole de Valeurs : ${bosPromptVal(t.topVal)}
-- Orientation Professionnelle : ${getRiasecTop2Label()}
+- Orientation Professionnelle : ${bosCodeOP()}
 - Signature Comportementale : ${bosPromptVal(t.p16)}
 
 CONTEXTE ET BESOINS :
@@ -30038,6 +30178,8 @@ Avant de générer ta réponse, pose-moi cette question : Préfères-tu une rép
 
     let prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Rédige la section "Projet d'orientation" de la synthèse BOS officielle.
 
+${BOS_NOMENCL_TOKEN}
+
 JEUNE : ${jeune}
 
 ── PROJET D'ORIENTATION RETENU ──
@@ -30051,7 +30193,7 @@ Rédige la validation de cohérence en argumentant le lien entre ce projet et ch
 - Boussole de Valeurs : valeurs dominantes ${t.topVal}
   → En quoi ce projet répond à ces valeurs profondes
 
-- Orientation Professionnelle : code ${riasecTop2}
+- Orientation Professionnelle : code ${bosCodeOP()}
   → Cohérence entre le profil et le secteur/métier visé
 
 - Signature Comportementale : type ${t.p16}
@@ -30105,6 +30247,8 @@ Avant de générer ta réponse, pose-moi cette question : Préfères-tu une rép
     const jeune = getBosJeuneLabel(d);
     const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Rédige la section "Plan d'actions et suites" de la synthèse BOS.
 
+${BOS_NOMENCL_TOKEN}
+
 JEUNE : ${jeune}
 
 PLAN D'ACTION (#plan-tbody — onglet Plan d'actions partagé BC/BOS)
@@ -30128,8 +30272,13 @@ Avant de générer ta réponse, pose-moi cette question : Préfères-tu une rép
     const evalTxt = formatBosEvalDetailTxt(d);
     const prompt = `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Rédige la CONCLUSION de la synthèse BOS.
 
+${BOS_NOMENCL_TOKEN}
+
 JEUNE : ${jeune}
 Consultant : ${d.bos_cons || '—'}
+
+OBJECTIFS DU BILAN ET ATTEINTE (réponses à reprendre telles quelles, sans les modifier ni en déduire d'autres) :
+${formatBosObjectifsTxt(d)}
 
 ÉVALUATION (onglet Évaluation BOS)
 ${evalTxt}
@@ -30244,6 +30393,8 @@ Renvoie uniquement le code SVG, rien d'autre.`;
       .map(s => 'Séance ' + (s.num || '') + (s.date ? ' — ' + s.date : '') + ' :\n' + s.cr.trim())
       .join('\n\n');
     const crBloc = crSeances || 'Comptes-rendus non renseignés';
+    const rdvDate = dossier['bos-rdv-post-date'];
+    const rdvTxt = rdvDate ? `Terminer la section par cette phrase, telle quelle : « Un rendez-vous de suivi est proposé le ${formatBosDate(rdvDate)} (${String(dossier['bos-rdv-post-modalite'] || '').replace(/\s*\(recommandé\)/i, '').toLowerCase() || 'modalité à préciser'}). »` : 'Aucun rendez-vous de suivi n\'est fixé : ne pas en mentionner de date.';
     return `Tu es consultant expert en bilan d'orientation scolaire Méthode RELIANCE®. Génère un DOCUMENT WORD COMPLET — synthèse officielle du bilan d'orientation scolaire — prêt à télécharger (.docx), structuré et professionnel.
 
 CHARTE GRAPHIQUE OBLIGATOIRE (document de contenu client — charte sobre §5.2)
@@ -30253,15 +30404,17 @@ CHARTE GRAPHIQUE OBLIGATOIRE (document de contenu client — charte sobre §5.2)
 • Pied de page sobre : ${piedContact} · pagination page X/Y
 • Titres de sections : #074F6A gras, 13 pt · Sous-titres : #E97132 gras, 11 pt
 • Tableaux : bordures #CCCCCC · En-têtes fond #EEF5F8
-• NOMENCLATURE TESTS RELIANCE® : « Boussole de Valeurs », « Orientation Professionnelle », « Signature Comportementale » (jamais Schwartz, RIASEC, MBTI, 16P)
+• Dates au format JJ/MM/AAAA
+${BOS_NOMENCL_TOKEN}
+• Code d'Orientation Professionnelle : toujours sous la forme ${bosCodeOP()}
 • SOMMAIRE OBLIGATOIRE en section 2 (tableau Titre | Page)
 
-STRUCTURE DU DOCUMENT (ordre strict — 14 sections dont 8bis)
+STRUCTURE DU DOCUMENT (ordre strict — 15 sections numérotées de 1 à 15)
 
 1. PAGE DE GARDE
 ${accomp} : ${d.nom || '—'} · Niveau : ${d.niveau || '—'} · Établissement : ${d.etab || '—'}
 Consultant : ${d.cons || '—'} · Organisme : ${d.orga || '—'} · Lieu : ${d.lieu || '—'}
-Dates : du ${d.dateDebut || '—'} au ${d.dateFin || '—'} · Modalité : ${d.modal || '—'}
+Dates : du ${formatBosDate(d.dateDebut)} au ${formatBosDate(d.dateFin)} · Modalité : ${d.modal || '—'}
 [LOGO CONSULTANT à insérer manuellement]
 
 2. SOMMAIRE — obligatoire (tableau Titre | Page)
@@ -30282,12 +30435,13 @@ VOLET À L'ATTENTION DE ${d.prenom ? d.prenom.toUpperCase() : 'TOI'} :
 - L'encourager à y revenir dans 6 mois, 1 an, pour mesurer son chemin parcouru
 - Ton : chaleureux, direct, encourageant, sans condescendance
 
-4. EXPRESSION DE L'ACCOMPAGNÉ(E)
+4. EXPRESSION DE L'ACCOMPAGNÉ(E) ET OBJECTIFS DU BILAN
 Attentes, problématiques, besoins — données :
 Situation : ${bosPromptVal(d.ctx)}
 Besoins principaux : ${besoins === '—' ? 'Non renseigné' : besoins}
 Attentes : ${attentes === '—' ? 'Non renseigné' : attentes}
-Objectifs : ${bosPromptVal(d.o1)} · ${bosPromptVal(d.o2)} · ${bosPromptVal(d.o3)}
+Tableau des objectifs : Objectif | Atteint (Oui - Partiellement - Non) | Commentaire. Une ligne par objectif ci-dessous. Reprendre la réponse « Atteint » et le commentaire EXACTEMENT tels qu'indiqués : ne rien déduire, ne jamais modifier une réponse ; une réponse « [à compléter avec le jeune et sa famille] » reste telle quelle.
+${formatBosObjectifsTxt(dossier)}
 
 5. LE PARCOURS RELIANCE®
 ── PROGRAMME DES SÉANCES ──
@@ -30296,7 +30450,7 @@ ${formatBosProgrammeTxt()}
 ── COMPTES-RENDUS DES SÉANCES ──
 ${crBloc}
 
-── ÉTAPES RELIANCE® (parcours méthode — 4 étapes complètes : contenus, résultats, outils, durée) ──
+── ÉTAPES RELIANCE® (parcours méthode — 4 étapes : contenus, résultats, outils) ──
 ${formatBosRelianceEtapesTxt(dossier)}
 
 ── EN TANT QUE CONSULTANT — COMPLÉMENTS D'INFORMATION ──
@@ -30305,6 +30459,7 @@ Avant d'envoyer ce prompt à Claude, complétez ces éléments directement dans 
 • Points de vigilance identifiés :
 • Éléments contextuels importants à intégrer :
 • Autres observations :
+(Sans prénom ni nom : utilisez [Prénom], [Nom], [Parent 1], [Parent 2].)
 
 6. LES OUTILS UTILISÉS
 Présentation pédagogique pour les parents : Boussole de Valeurs, Orientation Professionnelle, Signature Comportementale (vocabulaire accessible, sans jargon psychométrique)
@@ -30325,28 +30480,29 @@ Formations envisagées : ${bosPromptVal(d.formations)}
 FICHES MÉTIERS BOS :
 ${fichesTxt === '—' ? 'Non renseigné' : fichesTxt}
 
-8bis. PROJET D'ORIENTATION
+9. PROJET D'ORIENTATION
 ${projetBloc}
 
-9. CONCLUSION STRATÉGIQUE
+10. CONCLUSION STRATÉGIQUE
 ${d.conclusions || '—'}
 
-10. CONSEILS AUX PARENTS
+11. CONSEILS AUX PARENTS
 Tableau deux colonnes : « Ce qu'il faut faire » | « À garder en tête »
 
-11. ACTIONS
+12. ACTIONS ET SUITE
 Tableau court terme et moyen terme — plan d'action :
 ${d.plan || '—'}
 Points forts : ${d.ptsForts || '—'}
 Pistes : ${d.pistes || '—'}
+${rdvTxt}
 
-12. MIND MAP
+13. MIND MAP
 Placeholder visible : « Carte mentale à insérer ici »
 
-13. SIGNATURES — Fait à ${d.lieu || '………………'}, le ${d.dateFin || '………………'}
+14. SIGNATURES — Fait à ${d.lieu || '………………'}, le ${d.dateFin ? formatBosDate(d.dateFin) : '………………'}
 Consultant : ${d.cons || '—'} · ${accomp} · Représentant(e) légal(e)
 
-14. MENTION FINALE
+15. MENTION FINALE
 Rédige un court paragraphe de clôture chaleureux et professionnel incluant :
 - Remerciements pour la confiance accordée
 - Disponibilité du consultant pour toute question à l'issue du bilan
@@ -30503,7 +30659,17 @@ Avant de générer, demande : préférez-vous une réponse dans le chat ou un do
           '<strong>1️⃣1️⃣ Synthèse BOS</strong> — 7 prompts IA + zones de résultat + signatures finales'
         ])}
       `)}
-      ${bosGuideSection('🤖 3. UTILISER LES PROMPTS IA', `
+      ${bosGuideSection('🎯 3. FIN DU BILAN — DANS CET ORDRE', `
+        ${ul([
+          '🎯 <strong>Objectifs</strong> — onglet Contexte & besoins : pour chaque objectif, choisissez Oui, Partiellement ou Non et écrivez en quelques mots <em>en quoi</em>, avec le jeune et sa famille',
+          '⭐ <strong>Évaluation</strong> — retours du jeune et des parents, satisfaction, et date du rendez-vous de suivi si vous en proposez un',
+          '🤖 <strong>Synthèse BOS</strong> — les 6 prompts dans l\'ordre, puis le prompt de synthèse complète',
+          '🔤 <strong>Dans le Word</strong> — remplacez [Prénom], [Nom], [Parent 1] et [Parent 2] par les vrais noms',
+          '🤝 <strong>Relecture</strong> — avec le jeune, puis remise en séance de restitution avec ses parents'
+        ])}
+        ${warn('⚠️ La synthèse reprend les réponses « Atteint » telles quelles. Une case vide apparaît comme « [à compléter avec le jeune et sa famille] ».')}
+      `)}
+      ${bosGuideSection('🤖 4. UTILISER LES PROMPTS IA', `
         ${p('Dans l\'onglet <strong>Synthèse BOS</strong> :')}
         ${ul([
           '① Remplissez tous les onglets en amont',
@@ -30514,9 +30680,14 @@ Avant de générer, demande : préférez-vous une réponse dans le chat ou un do
           '⑥ Copiez le résultat de Claude',
           '⑦ Collez dans la zone jaune correspondante'
         ])}
-        ${info('💡 Conseil : remplissez les 6 sections dans l\'ordre avant d\'utiliser le prompt synthèse complète')}
+        ${ul([
+          '🕶️ <strong>Pseudonymisation automatique</strong> — le prénom et le nom du jeune et de ses parents sont remplacés par [Prénom], [Nom], [Parent 1], [Parent 2] dans tout ce qui est copié ; la date de naissance est remplacée par l\'âge. Ne retapez jamais un nom dans Claude.ai',
+          '🏷️ <strong>Nomenclature</strong> — seuls les noms Méthode RELIANCE® sont utilisés : Boussole de Valeurs, Orientation Professionnelle, Signature Comportementale',
+          '⏱️ <strong>Durées</strong> — reprises de l\'onglet Programme : corrigez le Programme plutôt que le texte'
+        ])}
+        ${info('💡 Conseil : remplissez les 6 sections dans l\'ordre avant d\'utiliser le prompt synthèse complète. L\'IA aide à rédiger ; vous relisez et corrigez (Charte IA).')}
       `)}
-      ${bosGuideSection('📄 4. GÉNÉRER LES DOCUMENTS WORD', `
+      ${bosGuideSection('📄 5. GÉNÉRER LES DOCUMENTS WORD', `
         ${p('Cliquez « 📄 Générer Word » dans la barre du haut.')}
         ${p('<strong>6 documents disponibles :</strong>')}
         ${ul([
@@ -30528,7 +30699,7 @@ Avant de générer, demande : préférez-vous une réponse dans le chat ou un do
           'Synthèse BOS (onglet Synthèse)'
         ])}
       `)}
-      ${bosGuideSection('✍️ 5. SIGNATURES', `
+      ${bosGuideSection('✍️ 6. SIGNATURES', `
         ${ul([
           'Chaque document a ses propres pads de signature',
           'Pad signé dans l\'appli → signature reportée dans le Word',
@@ -30536,7 +30707,7 @@ Avant de générer, demande : préférez-vous une réponse dans le chat ou un do
           'Bouton « Effacer » pour recommencer une signature'
         ])}
       `)}
-      ${bosGuideSection('💾 6. SAUVEGARDER', `
+      ${bosGuideSection('💾 7. SAUVEGARDER', `
         ${ul([
           'Bouton « Sauvegarder » → fichier <strong>.reliance-bos</strong>',
           'Nommage recommandé : <strong>NOM_Prenom.reliance-bos</strong>',
