@@ -21224,6 +21224,23 @@ window.addEventListener('load', () => {
       <button onclick="openMailInscription()" style="padding:8px 16px;background:var(--c3);color:white;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:Calibri,Arial,sans-serif">✉️ Ouvrir dans la messagerie</button>
     </div>
 
+    <!-- DEMANDE DE PROPOSITION DE COMMANDE EDOF (déc. 2026) — clic 1 du suivi réseau -->
+    <div style="background:white;border:2px solid var(--c1);border-radius:9px;padding:12px 16px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="font-size:22px">📨</div>
+        <div><div style="font-size:13px;font-weight:700;color:var(--dk2)">Demande de proposition de commande EDOF (financement CPF)</div>
+          <div style="font-size:11px;color:var(--muted)">À envoyer à RP C&amp;F dès que le bénéficiaire a fait sa demande sur Mon Compte Formation : RP C&amp;F saisit la proposition de commande avec ces dates.</div></div>
+      </div>
+      <div class="g2" style="margin-bottom:8px">
+        <div class="fg"><div class="fl">Début au plus tôt <span style="font-weight:400;color:var(--muted)">(calculé : 11 jours ouvrés après l'envoi de la proposition)</span></div><div id="edof_min" style="font-size:13px;font-weight:700;color:var(--c1);padding:6px 0">—</div></div>
+        <div class="fg"><div class="fl">Date de début convenue avec le bénéficiaire</div><input class="fi" type="date" id="edof_debut" oninput="calcDemandeEDOF()"></div>
+        <div class="fg"><div class="fl">Fin prévisionnelle indicative <span style="font-weight:400;color:var(--muted)">(dernière séance + 6 semaines)</span></div><div id="edof_fin_indic" style="font-size:13px;font-weight:700;color:var(--c1);padding:6px 0">—</div></div>
+        <div class="fg"><div class="fl">Date de fin confirmée par le consultant</div><input class="fi" type="date" id="edof_fin" oninput="calcDemandeEDOF()"></div>
+      </div>
+      <div style="font-size:11px;font-style:italic;color:#7A3000;margin-bottom:8px">(Attention : vous vous engagez à terminer le bilan dans le délai indiqué.)</div>
+      <div id="edof_warn" style="display:none;font-size:12px;color:#C62828;font-weight:700;margin-bottom:8px"></div>
+      <button onclick="demanderPropositionEDOF()" style="padding:8px 16px;background:var(--c1);color:white;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:Calibri,Arial,sans-serif">✉️ Envoyer la demande à RP C&amp;F</button>
+    </div>
+
     <div id="convoc-banner" style="display:none;border-radius:10px;padding:16px 20px;margin-bottom:18px;border:2px solid #E97132;background:linear-gradient(135deg,#FFF3E0,#FFE0CC)">
       <div style="display:flex;align-items:flex-start;gap:14px"><div style="font-size:28px;line-height:1">🔔</div>
         <div style="flex:1"><div style="font-size:14px;font-weight:700;color:#7A3000;margin-bottom:4px">Action requise — Convocation à envoyer</div>
@@ -22594,7 +22611,7 @@ function collectData(opts){
     'se1','se2','se3','se4','se5','sf1','sf2','sf3','sf4','sf5','sv1','sv2','sv3','sv4','sv5',
     'f_pts','f_vig','f_val','f_mot','f_proj','f_pdesc','f_arg','f_fais','f_proj_sec','f_proj_sec_desc','f_proj_sec_arg','f_proj_sec_fais','f_proj_nr','f_proj_nr_raison',
     'f_form','f_acc',
-    'cal_benef','cal_form','cal_debut','cal_modal','recap-tp','cal_ajustement','cal_envoi_commande',
+    'cal_benef','cal_form','cal_debut','cal_modal','recap-tp','cal_ajustement','cal_envoi_commande','edof_debut','edof_fin',
     'conv_nom','conv_dob','conv_adresse','conv_email','conv_tel','conv_situation','conv_lieu','conv_montant','conv_fait_a','conv_date_sign',
     'att_lieu','att_date','cert_intitule','cert_lieu','cert_date',
     'eval_date_b','eval_att_autre','eval_pts_forts_b','eval_pts_faibles_b','eval_comment_b','eval_nb_enquetes',
@@ -23780,6 +23797,65 @@ function ajouterJoursOuvres(dateIso,n){
   }
   return d;
 }
+// ════════════ DEMANDE DE PROPOSITION DE COMMANDE EDOF (déc. 2026) ════════════
+const EDOF_MARGE_FIN_SEMAINES=6;
+function edofDerniereSeanceIso(){
+  let last='';
+  Array.from(document.querySelectorAll('#cal-tbody tr')).forEach(tr=>{
+    const inp=tr.querySelectorAll('input')[0]; if(!inp)return;
+    let iso=inp.getAttribute('data-iso')||'';
+    if(!iso){const m=(inp.value||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(m)iso=m[3]+'-'+m[2]+'-'+m[1];}
+    if(iso&&iso>last)last=iso;
+  });
+  return last||gv('f_date_fin')||'';
+}
+function edofDates(){
+  const envoi=gv('cal_envoi_commande')||isoDateLocal(new Date());
+  const minIso=isoDateLocal(ajouterJoursOuvres(envoi,DELAI_EDOF_JOURS_OUVRES));
+  const der=edofDerniereSeanceIso();
+  let finIndic='';
+  if(der){const d=new Date(der+'T12:00:00');if(!isNaN(d)){d.setDate(d.getDate()+7*EDOF_MARGE_FIN_SEMAINES);finIndic=isoDateLocal(d);}}
+  return {minIso,finIndic,debut:gv('edof_debut'),fin:gv('edof_fin')};
+}
+function calcDemandeEDOF(){
+  const o=document.getElementById('edof_min'); if(!o)return;
+  const x=edofDates();
+  o.textContent=fmtDate(x.minIso);
+  const fi=document.getElementById('edof_fin_indic');
+  if(fi)fi.textContent=x.finIndic?fmtDate(x.finIndic):'— (dates des séances à renseigner dans le Calendrier)';
+  const w=document.getElementById('edof_warn'); const msgs=[];
+  if(x.debut&&x.debut<x.minIso)msgs.push('⚠️ La date de début convenue est avant la date au plus tôt ('+fmtDate(x.minIso)+') : à décaler.');
+  if(x.debut&&x.fin&&x.fin<=x.debut)msgs.push('⚠️ La date de fin doit être après la date de début.');
+  if(w){w.innerHTML=msgs.join('<br>');w.style.display=msgs.length?'block':'none';}
+  return msgs.length===0;
+}
+function demanderPropositionEDOF(){
+  const x=edofDates();
+  if(!x.debut||!x.fin){showToast('⚠️ Saisissez la date de début convenue et la date de fin confirmée avant d\'envoyer la demande','orange');return;}
+  if(!calcDemandeEDOF()){showToast('⚠️ Vérifiez les dates (voir le message en rouge)','orange');return;}
+  const nom=gv('f_nom')||'[Bénéficiaire]', cons=gv('f_cons')||'[Consultant]';
+  const heures=(document.getElementById('recap-entretiens')||{}).textContent||'—';
+  const subject='Proposition de commande EDOF à saisir — '+nom;
+  const body=[
+    'Bonjour,','',
+    'Le bénéficiaire a fait sa demande sur Mon Compte Formation : merci de saisir la proposition de commande sur EDOF.','',
+    'Bénéficiaire : '+nom,
+    'Consultant(e) : '+cons,
+    'Formule : '+getFormule()+' ('+heures+' d\'accompagnement)',
+    'Modalité : '+getModalite(),
+    '',
+    'Début au plus tôt (11 jours ouvrés, calculé) : '+fmtDate(x.minIso),
+    'Date de début convenue avec le bénéficiaire : '+fmtDate(x.debut),
+    'Fin prévisionnelle indicative (dernière séance + 6 semaines) : '+(x.finIndic?fmtDate(x.finIndic):'—'),
+    'Date de fin confirmée par le consultant : '+fmtDate(x.fin),
+    '',
+    '(Je m\'engage à terminer le bilan dans le délai indiqué.)',
+    '','Cordialement,',cons
+  ].join('\n');
+  window.open('mailto:contact@rodrigueponcet.fr?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body),'_blank');
+  const cb=document.getElementById('cl_demande_edof'); if(cb){cb.checked=true;updateChecklist();}
+  showToast('📧 Demande de proposition EDOF préparée — case cochée dans la check-list','green');
+}
 function calcDebutAuPlusTot(){
   const out=document.getElementById('cal_debut_min'),warn=document.getElementById('cal_debut_min_warn');
   if(!out)return;
@@ -24307,6 +24383,7 @@ function syncFields() {
   if(emNom) emNom.textContent = nomFamille || nom || '—';
   if(emPre) emPre.textContent = prenomPart || (nom||'—');
   if(typeof syncCalIdent==='function')syncCalIdent();
+  if(typeof calcDemandeEDOF==='function')calcDemandeEDOF();
   const emOrg = document.getElementById('em_organisme'); if (emOrg) emOrg.textContent = gv('f_orga') || 'RP Coaching & Formation';
   // Formateur = consultant du dossier (et non plus « Rodrigue Poncet » en dur), même découpage que le bénéficiaire
   const consParts = (gv('f_cons') || 'Rodrigue Poncet').trim().split(/\s+/);
@@ -24849,6 +24926,7 @@ const CHECKLIST = [
     { id: 'cl_convention', label: "Convention de bilan signée (ENR023)", enr: 'Onglet Convention', oblig: true },
     { id: 'cl_programme', label: "Programme prévisionnel construit et signé (ENR003)", enr: 'Onglet Calendrier', oblig: true },
     { id: 'cl_mail_inscription', label: "Mail d'inscription envoyé (lien EDOF + calendrier prévisionnel ENR003 + recueil des besoins ENR002)", enr: 'Onglet Convocation & inscription', oblig: true },
+    { id: 'cl_demande_edof', label: "Financement CPF : demande de proposition de commande EDOF envoyée à RP C&F (dates de début et de fin)", enr: 'Onglet Convocation & inscription', oblig: false },
     { id: 'cl_delai_cpf', label: "Financement CPF : 11 jours ouvrés respectés entre l'envoi de la proposition de commande et la séance 1", enr: 'Onglet Calendrier', oblig: false },
     { id: 'cl_convoc_sent', label: "Convocation envoyée au bénéficiaire", enr: 'Onglet Convocation', oblig: true },
     { id: 'cl_email_saved', label: "Email de convocation envoyé au bénéficiaire sauvegardé dans le dossier client", enr: 'Onglet Bénéficiaire', oblig: true },
