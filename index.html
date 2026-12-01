@@ -27501,9 +27501,15 @@ async function generateCompteRendu() {
   });
 
   // Totaux heures
-  const totalFace = document.getElementById('em-total-face')?.textContent?.trim() || '—';
-  const totalAll  = document.getElementById('em-total')?.textContent?.trim()      || '—';
-  const totalPerso = document.getElementById('em-total-perso')?.textContent?.trim() || gv('recap-tp') || '8 h 00';
+  // Calculés à partir des séances du calendrier (comme l'écran Calendrier), et non de l'onglet Émargement
+  const _min = t => { const m = String(t||'').match(/(\d+)\s*h\s*(\d*)/i); return m ? parseInt(m[1]||0,10)*60 + parseInt(m[2]||0,10) : 0; };
+  const _fmt = m => Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0');
+  const faceMin  = seances.reduce((a, s) => a + _min(s.duree), 0);
+  const tpRaw    = gv('recap-tp') || (getFormule()==='Essentiel' ? '7 h 00' : '8 h 00');
+  const persoMin = _min(tpRaw);
+  const totalFace  = _fmt(faceMin);
+  const totalPerso = _fmt(persoMin);
+  const totalAll   = _fmt(faceMin + persoMin);
 
   const NB = {style:docx.BorderStyle.NONE,   size:0, color:'FFFFFF'};
   const bD = {style:docx.BorderStyle.SINGLE, size:4, color:'BBBBBB'};
